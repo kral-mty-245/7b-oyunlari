@@ -318,7 +318,8 @@ const COLORS = [
   { c: '#00804f', c2: '#cedc00', h: '#ffffff' },
   { c: '#ff4fa3', c2: '#1b1b1b', h: '#ffffff' },
 ];
-const AI_NAMES = ['Şimşek', 'Roket', 'Kartal', 'Turbo', 'Rüzgar'];
+const AI_NAMES = ['Şimşek', 'Roket', 'Kartal', 'Turbo', 'Rüzgar', 'Yıldırım', 'Fırtına', 'Kasırga', 'Atmaca', 'Jet', 'Bora'];
+const CARS = 12, PLAYER_SLOT = 9;
 const TOP = [0.85, 0.94, 1.0];      // rakiplerin düz yol hızı
 const CORN = [0.78, 0.9, 1.02];     // rakiplerin viraj hızı
 let selColor = 0, LAPS = 2, DIFF = 1, AUTO = 0, trackIdx = +(store.get('f1_track') || 0) % TRACKS.length;
@@ -442,7 +443,7 @@ function buildWorld() {
   const sl = flatOn(new THREE.Mesh(new THREE.PlaneGeometry(2 * HW, 30), new THREE.MeshLambertMaterial({ map: checker })), ANG[0]);
   sl.position.set(PX[0], 1.0, PY[0]); sl.receiveShadow = true; world.add(sl);
   const gridMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  for (let slot = 0; slot < 6; slot++) {
+  for (let slot = 0; slot < CARS; slot++) {
     const j = gridIdx(slot), lat = gridLat(slot);
     const m = flatOn(new THREE.Mesh(new THREE.PlaneGeometry(36, 4), gridMat), ANG[j]);
     m.position.set(PX[j] + NX[j] * lat + Math.cos(ANG[j]) * 32, 1.0, PY[j] + NY[j] * lat + Math.sin(ANG[j]) * 32); world.add(m);
@@ -564,8 +565,8 @@ const fwheelGeo = new THREE.CylinderGeometry(6.5, 6.5, 8, 18); fwheelGeo.rotateX
 const rimGeo = new THREE.CylinderGeometry(3.5, 3.5, 9.4, 10); rimGeo.rotateX(Math.PI / 2);
 const tireMat = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: .9 });
 const rimMat = new THREE.MeshStandardMaterial({ color: 0x888888, metalness: .8, roughness: .3 });
-function makeCarMesh(col) {
-  const g = new THREE.Group();
+function makeCarMesh(col, second) {
+  const g = new THREE.Group(); g.rotation.order = 'YXZ';
   const body = new THREE.MeshStandardMaterial({ color: col.c, roughness: .35, metalness: .35 });
   const accent = new THREE.MeshStandardMaterial({ color: col.c2, roughness: .4, metalness: .2 });
   const black = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: .6 });
@@ -582,7 +583,7 @@ function makeCarMesh(col) {
   add(new THREE.BoxGeometry(8, 14, 1.5), black, -28, 13, -14.5);
   add(new THREE.BoxGeometry(30, 1.5, 3), accent, 18, 10.8, 0);
   add(new THREE.BoxGeometry(12, 3, 10), black, 4, 12, 0);
-  add(new THREE.SphereGeometry(4.6, 14, 10), new THREE.MeshStandardMaterial({ color: col.h, roughness: .3, metalness: .2 }), 2, 15.5, 0);
+  add(new THREE.SphereGeometry(4.6, 14, 10), new THREE.MeshStandardMaterial({ color: second ? col.c2 : col.h, roughness: .3, metalness: .2 }), 2, 15.5, 0);
   const halo = add(new THREE.TorusGeometry(6, 0.9, 6, 16, Math.PI), black, 5, 15, 0); halo.rotation.set(Math.PI / 2, 0, Math.PI / 2);
   const wheels = [];
   for (const [x, z, front] of [[-19, 16, 0], [-19, -16, 0], [23, 15, 1], [23, -15, 1]]) {
@@ -601,6 +602,18 @@ const dustTex = canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGradie
 const dust = [];
 for (let i = 0; i < 50; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, transparent: true, depthWrite: false })); s.visible = false; scene.add(s); dust.push({ s, life: 0, vx: 0, vz: 0 }); }
 let dustI = 0;
+// kıvılcımlar
+const sparkTex = canvasTex(32, 32, (g, w, h) => { const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,220,1)'); gr.addColorStop(.35, 'rgba(255,190,40,1)'); gr.addColorStop(1, 'rgba(255,80,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+const sparkList = [];
+for (let i = 0; i < 90; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); sp.visible = false; sp.scale.setScalar(7); scene.add(sp); sparkList.push({ s: sp, life: 0, vx: 0, vy: 0, vz: 0 }); }
+let sparkI = 0;
+function sparks(x, z, n) {
+  for (let k = 0; k < n; k++) {
+    const p = sparkList[sparkI++ % sparkList.length], a = Math.random() * PI2, v = 60 + Math.random() * 200;
+    p.life = 0.35 + Math.random() * 0.35; p.s.position.set(x, 6 + Math.random() * 6, z);
+    p.vx = Math.cos(a) * v; p.vz = Math.sin(a) * v; p.vy = 40 + Math.random() * 120; p.s.visible = true;
+  }
+}
 function puff(x, z) { const p = dust[dustI++ % dust.length]; p.life = 0.7; p.s.position.set(x, 6, z); p.vx = (Math.random() - .5) * 50; p.vz = (Math.random() - .5) * 50; p.s.visible = true; }
 
 // ---------------- durum ----------------
@@ -609,26 +622,32 @@ let cars = [], player = null, raceTime = 0, cdT = 0, goAt = 0, lightsOn = 0, fin
 let hudT = 0, resT = 0, shake = 0, camA = 0, menuCar = null, menuT = 0;
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 const keys = { up: false, down: false, left: false, right: false };
-const carPool = [];
+const carPool = {};
 
 function makeCars() {
   cars = [];
+  // her renkten 2 yarışçı: 5 rakip takım x 2 + senin takım arkadaşın
   const others = COLORS.map((_, i) => i).filter(i => i !== selColor);
+  const aiTeams = [...others, ...others, selColor];
+  for (let i = aiTeams.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [aiTeams[i], aiTeams[j]] = [aiTeams[j], aiTeams[i]]; }
+  const used = {};
   let ai = 0;
-  for (let slot = 0; slot < 6; slot++) {
-    const j = gridIdx(slot), lat = gridLat(slot), isP = slot === 5;
-    const ci = isP ? selColor : others[ai];
-    if (!carPool[ci]) carPool[ci] = makeCarMesh(COLORS[ci]);
+  for (let slot = 0; slot < CARS; slot++) {
+    const j = gridIdx(slot), lat = gridLat(slot), isP = slot === PLAYER_SLOT;
+    const ci = isP ? selColor : aiTeams[ai];
+    const k = used[ci] = (used[ci] || 0) + 1, key = ci + '_' + k;
+    if (!carPool[key]) carPool[key] = makeCarMesh(COLORS[ci], k === 2);
     const c = {
-      x: PX[j] + NX[j]*lat, y: PY[j] + NY[j]*lat, a: ANG[j], speed: 0, col: COLORS[ci], mesh: carPool[ci], steer: 0, isPlayer: isP,
+      x: PX[j] + NX[j]*lat, y: PY[j] + NY[j]*lat, a: ANG[j], speed: 0, col: COLORS[ci], mesh: carPool[key], steer: 0, isPlayer: isP,
+      spin: 0, slipX: 0, slipY: 0, crashT: 0, tumbleT: 0, tumbleDir: 1,
       name: isP ? 'SEN' : AI_NAMES[ai], idx: j, progress: j - N, lapsDone: 0, lapStart: 0,
       bestLap: Infinity, finished: false, finishTime: 0, off: false, d: 0, revT: 0,
-      top: TOP[DIFF] * (1 - ai * 0.006), corn: CORN[DIFF] * (1 - ai * 0.008), dodge: 0, dodgeT: 0, boost: 1,
+      top: TOP[DIFF] * (1 - ai * 0.004), corn: CORN[DIFF] * (1 - ai * 0.005), dodge: 0, dodgeT: 0, boost: 1,
     };
     if (!isP) ai++; else player = c;
     cars.push(c);
   }
-  carPool.forEach(m => { if (m) m.visible = cars.some(c => c.mesh === m); });
+  Object.values(carPool).forEach(m => { m.visible = cars.some(c => c.mesh === m); m.rotation.x = 0; });
 }
 
 // ---------------- ses ----------------
@@ -652,6 +671,16 @@ function beep(freq, dur, vol = 0.15) {
   g.gain.setTargetAtTime(0, actx.currentTime + dur * 0.7, 0.03);
   o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + dur + 0.1);
 }
+function crashSound(power) {
+  if (!actx || muted) return;
+  const t = actx.currentTime, len = Math.floor(actx.sampleRate * 0.35), buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+  const src = actx.createBufferSource(); src.buffer = buf;
+  const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 600 + power * 2500;
+  const g = actx.createGain(); g.gain.value = 0.15 + power * 0.35;
+  src.connect(f); f.connect(g); g.connect(actx.destination); src.start(t);
+  beep(70 + Math.random() * 40, 0.15, 0.1 + power * 0.15);
+}
 function updateEngine() {
   if (!actx || !eng) return;
   const racing = (state === 'countdown' || state === 'race' || state === 'results') && !paused;
@@ -669,6 +698,8 @@ function showMsg(html, dur = 1.5, color = '#fff') { const m = $('msg'); m.innerH
 
 // ---------------- fizik ----------------
 function drive(c, up, down, steer, dt) {
+  if (c.crashT > 0) { c.crashT -= dt; up = false; down = c.speed > 0; steer = 0; }
+  if (c.tumbleT > 0) c.tumbleT = Math.max(0, c.tumbleT - dt);
   const maxS = (c.off ? 220 : MAXS) * (c.isPlayer ? 1 : c.top * c.boost);
   let s = c.speed;
   if (up) { if (s < 0) s += BRAKE * dt; else s += ACC * (1 - 0.72 * Math.min(1, s / maxS)) * dt; }
@@ -682,6 +713,22 @@ function drive(c, up, down, steer, dt) {
   c.x += Math.cos(c.a) * s * dt;
   c.y += Math.sin(c.a) * s * dt;
   c.speed = s;
+  if (c.spin) { c.a += c.spin * dt; c.spin *= Math.exp(-2.6 * dt); if (Math.abs(c.spin) < 0.03) c.spin = 0; }
+  if (c.slipX || c.slipY) {
+    c.x += c.slipX * dt; c.y += c.slipY * dt;
+    const k = Math.exp(-2.4 * dt); c.slipX *= k; c.slipY *= k;
+    if (Math.abs(c.slipX) + Math.abs(c.slipY) < 3) c.slipX = c.slipY = 0;
+    else if (Math.random() < 0.3) puff(c.x, c.y);
+  }
+}
+
+// büyük kaza: araba takla atar, bir süre kontrol edilemez
+function bigCrash(c, hit) {
+  if (c.tumbleT > 0) return;
+  c.crashT = 1.6; c.tumbleT = 1.1; c.tumbleDir = Math.random() < .5 ? -1 : 1;
+  c.speed *= 0.3; c.spin += (Math.random() < .5 ? -1 : 1) * (4 + Math.random() * 4);
+  sparks(c.x, c.y, 30);
+  if (c.isPlayer && state !== 'menu') { showMsg('💥 KAZA!', 1.4, '#ff5252'); shake = 0.9; crashSound(1); if (navigator.vibrate) navigator.vibrate([60, 40, 120]); }
 }
 
 // rakip zekası: yarış çizgisini izler, hız profiline göre fren yapar, yavaş arabayı yandan geçer
@@ -722,9 +769,20 @@ function trackUpdate(c, dt) {
   c.off = d > HW + KERB;
   const lim = WALL - 12;
   if (d > lim) {
-    const k = lim / d;
+    const k = lim / d, wx = (c.x - PX[ni]) / d, wy = (c.y - PY[ni]) / d;
     c.x = PX[ni] + (c.x - PX[ni]) * k; c.y = PY[ni] + (c.y - PY[ni]) * k;
-    if (Math.abs(c.speed) > 120) { c.speed *= 0.5; if (c.isPlayer && state !== 'menu') { beep(90, 0.12, 0.2); shake = 0.4; } }
+    const vn = (Math.cos(c.a) * c.speed + c.slipX) * wx + (Math.sin(c.a) * c.speed + c.slipY) * wy; // bariyere doğru hız
+    if (vn > 0) {
+      c.slipX -= wx * vn * 1.35; c.slipY -= wy * vn * 1.35;   // geri sekme
+      if (vn > 70) {
+        c.speed *= 1 - Math.min(0.75, vn / 500);
+        const side = -Math.sin(c.a) * wx + Math.cos(c.a) * wy;
+        c.spin += (side >= 0 ? -1 : 1) * vn * 0.011 * (0.7 + Math.random() * 0.6);
+        sparks(c.x + wx * 20, c.y + wy * 20, Math.min(25, vn / 15));
+        if (c.isPlayer && state !== 'menu') { crashSound(Math.min(1, vn / 350)); shake = Math.max(shake, Math.min(0.7, vn / 400)); }
+        if (vn > 320) bigCrash(c, vn);
+      }
+    }
   }
   if (c.isPlayer && state === 'race') {
     if (dl < 0 && c.speed > 30) c.revT += dt; else if (dl > 0) c.revT = 0;
@@ -755,6 +813,26 @@ function trackUpdate(c, dt) {
 }
 
 function collisions() {
+  for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) {
+    const a = cars[i], b = cars[j], dx = b.x - a.x, dy = b.y - a.y, d2 = dx*dx + dy*dy, m = CAR_R * 2;
+    if (d2 >= m*m || d2 < 0.01) continue;
+    const d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
+    const avx = Math.cos(a.a) * a.speed + a.slipX, avy = Math.sin(a.a) * a.speed + a.slipY;
+    const bvx = Math.cos(b.a) * b.speed + b.slipX, bvy = Math.sin(b.a) * b.speed + b.slipY;
+    const rv = (bvx - avx) * nx + (bvy - avy) * ny;
+    if (rv >= 0) continue;
+    const hit = -rv, jimp = 1.3 * hit / 2;
+    a.slipX -= nx * jimp; a.slipY -= ny * jimp; b.slipX += nx * jimp; b.slipY += ny * jimp;
+    if (hit > 50) {
+      const sa = -Math.sin(a.a) * nx + Math.cos(a.a) * ny, sb = Math.sin(b.a) * nx - Math.cos(b.a) * ny;
+      a.spin += -sa * hit * 0.012 * (0.6 + Math.random() * 0.8);
+      b.spin += -sb * hit * 0.012 * (0.6 + Math.random() * 0.8);
+      a.speed *= 1 - Math.min(0.5, hit / 900); b.speed *= 1 - Math.min(0.5, hit / 900);
+      sparks((a.x + b.x) / 2, (a.y + b.y) / 2, Math.min(20, hit / 20));
+      if ((a.isPlayer || b.isPlayer) && state !== 'menu') { crashSound(Math.min(1, hit / 300)); shake = Math.max(shake, Math.min(0.6, hit / 350)); }
+      if (hit > 300) { bigCrash(Math.random() < .5 ? a : b, hit); }
+    }
+  }
   for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) {
     const a = cars[i], b = cars[j], dx = b.x - a.x, dy = b.y - a.y, d2 = dx*dx + dy*dy, m = CAR_R * 2;
     if (d2 < m*m && d2 > 0.01) {
@@ -876,7 +954,11 @@ function syncCars(dt) {
     const m = c.mesh;
     m.position.set(c.x, c.off && Math.abs(c.speed) > 40 ? Math.random() * 1.2 : 0, c.y);
     m.rotation.y = -c.a;
-    m.rotation.x = c.steer * Math.min(1, Math.abs(c.speed) / MAXS) * 0.06;
+    if (c.tumbleT > 0) {
+      const p = 1 - c.tumbleT / 1.1;
+      m.rotation.x = c.tumbleDir * p * PI2;            // takla
+      m.position.y = Math.sin(p * Math.PI) * 38;
+    } else m.rotation.x = c.steer * Math.min(1, Math.abs(c.speed) / MAXS) * 0.06 + Math.max(-0.12, Math.min(0.12, c.spin * 0.02));
     for (const w of m.userData.wheels) {
       w.w.rotation.z -= c.speed * dt / 7;
       if (w.front) w.piv.rotation.y = -c.steer * 0.4;
@@ -890,6 +972,12 @@ function render(dt) {
     const k = 1 - p.life / 0.7; p.s.scale.setScalar(14 + k * 40); p.s.material.opacity = (1 - k) * 0.8;
     if (p.life <= 0) p.s.visible = false;
   }
+  for (const p of sparkList) if (p.life > 0) {
+    p.life -= dt; p.vy -= 400 * dt;
+    p.s.position.x += p.vx * dt; p.s.position.z += p.vz * dt; p.s.position.y = Math.max(1, p.s.position.y + p.vy * dt);
+    p.s.material.opacity = Math.min(1, p.life * 3);
+    if (p.life <= 0) p.s.visible = false;
+  }
   const portrait = innerHeight > innerWidth;
   let focus = player;
   if (state === 'menu') {
@@ -901,7 +989,7 @@ function render(dt) {
     camLook.set(focus.x, 10, focus.y);
     camera.fov = 55;
   } else {
-    camA += angDiff(focus.a, camA) * Math.min(1, dt * 5);
+    camA += angDiff(focus.a, camA) * Math.min(1, dt * (focus.crashT > 0 || Math.abs(focus.spin) > 1 ? 1.2 : 5));
     const sp = Math.abs(focus.speed) / MAXS;
     const back = (portrait ? 175 : 130) + sp * 20, up = (portrait ? 75 : 50);
     tmpV.set(focus.x - Math.cos(camA) * back, up, focus.y - Math.sin(camA) * back);
