@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>7/B OYUNLARI</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;
+    background:radial-gradient(circle at 20% 0%,#3b1d6e 0%,transparent 50%),radial-gradient(circle at 90% 100%,#0d4d6b 0%,transparent 50%),#12101c}
+  header{text-align:center;padding:56px 20px 28px}
+  .badge{display:inline-block;background:#ffd400;color:#12101c;font-weight:900;padding:6px 14px;border-radius:999px;font-size:14px;letter-spacing:2px}
+  h1{font-size:clamp(42px,9vw,88px);font-weight:900;letter-spacing:2px;margin-top:14px;line-height:1;
+    background:linear-gradient(90deg,#ffd400,#ff4fa3,#4ab4ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  header p{opacity:.75;margin-top:12px;font-size:18px}
+  main{max-width:1100px;margin:0 auto;padding:12px 20px 60px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}
+  .card{display:block;text-decoration:none;color:#fff;background:#1d1a2b;border-radius:20px;overflow:hidden;
+    border:2px solid #2c2840;transition:transform .15s,border-color .15s}
+  .card:hover{transform:translateY(-4px);border-color:var(--c)}
+  .art{height:150px;display:flex;align-items:center;justify-content:center;font-size:80px;background:linear-gradient(135deg,var(--c),#1d1a2b)}
+  .info{padding:16px 18px 20px}
+  .info h2{font-size:22px}
+  .info p{opacity:.7;margin-top:6px;font-size:15px;line-height:1.4}
+  .play{display:inline-block;margin-top:14px;background:var(--c);padding:8px 16px;border-radius:10px;font-weight:800}
+  .soon{opacity:.45;border-style:dashed}
+  .soon .art{background:#221f33}
+  footer{text-align:center;opacity:.5;padding:0 20px 30px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <span class="badge">7/B SINIFI</span>
+  <h1>7/B OYUNLARI</h1>
+  <p>Bir oyun seç ve oynamaya başla!</p>
+</header>
+<main id="liste"></main>
+<footer>7/B tarafından yapıldı 🎮</footer>
+<script>
+  // Yeni oyun eklemek için bu listeye bir satır ekle.
+  const OYUNLAR = [
+    { ad: "Formula 1", yol: "formula-1/", emoji: "🏎️", renk: "#e10600",
+      aciklama: "3D yarış! 5 rakibe karşı pistte yarış, virajlarda fren yap, birinci ol." },
+    { ad: "Kedi Tarotu", yol: "kedi-tarotu/", emoji: "🐈‍⬛", renk: "#7c4dff",
+      aciklama: "Sakin bir strateji oyunu. Tarot kedilerini ay bahçesine yerleştir, en uyumlu bahçeyi kur." },
+  ];
+  const liste = document.getElementById("liste");
+  for (const o of OYUNLAR) {
+    const a = document.createElement("a");
+    a.className = "card"; a.href = o.yol; a.style.setProperty("--c", o.renk);
+    a.innerHTML = `<div class="art">${o.emoji}</div><div class="info"><h2></h2><p></p><span class="play">OYNA ▶</span></div>`;
+    a.querySelector("h2").textContent = o.ad;
+    a.querySelector("p").textContent = o.aciklama;
+    liste.appendChild(a);
+  }
+  const yakinda = document.createElement("div");
+  yakinda.className = "card soon"; yakinda.style.setProperty("--c", "#555");
+  yakinda.innerHTML = `<div class="art">❓</div><div class="info"><h2>Yakında...</h2><p>Yeni oyunlar geliyor!</p></div>`;
+  liste.appendChild(yakinda);
+</script>
+</body>
+</html>

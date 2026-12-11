@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1a1033">
+<title>Kedi Tarotu – 7/B Oyunları</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  :root{--gold:#f3d38b;--ink:#f6efff;--card-w:min(24vw,118px)}
+  html,body{height:100%;overflow:hidden;color:var(--ink);font-family:Georgia,"Times New Roman",serif;
+    background:radial-gradient(ellipse at 50% -10%,#4a2a7a 0%,#24134a 45%,#120a26 100%);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+  #sky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+  .hidden{display:none!important}
+  #app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;
+    padding:calc(8px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom))}
+
+  header{width:100%;max-width:640px;display:flex;align-items:center;gap:8px}
+  header h1{font-size:22px;letter-spacing:2px;color:var(--gold);font-weight:normal;flex:1;white-space:nowrap}
+  header h1 small{font-size:11px;letter-spacing:3px;display:block;opacity:.7;color:var(--ink)}
+  .pill{background:rgba(255,255,255,.08);border:1px solid rgba(243,211,139,.35);border-radius:14px;padding:4px 12px;text-align:center;min-width:64px}
+  .pill b{display:block;font-size:22px;color:var(--gold);font-family:system-ui,sans-serif}
+  .pill span{font-size:10px;letter-spacing:1.5px;opacity:.75}
+  .ib{width:40px;height:40px;border-radius:50%;border:1px solid rgba(243,211,139,.4);background:rgba(255,255,255,.06);color:var(--ink);font-size:17px;cursor:pointer}
+
+  /* tahta */
+  #stage{flex:1;width:100%;display:flex;align-items:center;justify-content:center;perspective:1100px;min-height:0;position:relative}
+  #board{--s:min(88vw,calc(100vh - 330px),520px);width:var(--s);height:var(--s);display:grid;grid-template-columns:repeat(4,1fr);gap:calc(var(--s)*0.025);
+    padding:calc(var(--s)*0.035);border-radius:22px;transform:rotateX(24deg);transform-style:preserve-3d;transition:transform .8s;
+    background:linear-gradient(145deg,#3b2466,#2a1650);box-shadow:0 40px 60px rgba(0,0,0,.55),inset 0 0 0 2px rgba(243,211,139,.35),inset 0 0 40px rgba(0,0,0,.4)}
+  .cell{position:relative;border-radius:12px;background:radial-gradient(circle at 50% 40%,#5a3a8f,#3a2163);cursor:pointer;transform-style:preserve-3d;
+    box-shadow:inset 0 -4px 0 rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.08);transition:background .2s}
+  .cell::after{content:"✦";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:rgba(243,211,139,.18);font-size:calc(var(--s)*0.05)}
+  .cell.filled::after{display:none}
+  .cell.hot{background:radial-gradient(circle at 50% 40%,#7c55bf,#4b2b80);box-shadow:0 0 0 2px var(--gold),0 0 18px rgba(243,211,139,.5)}
+  .cell.target .tile{outline:3px solid #ff6b6b;outline-offset:-3px}
+  .cell.line{animation:lineglow 1.4s ease-out}
+  @keyframes lineglow{0%{box-shadow:0 0 0 3px #fff,0 0 30px #fff}100%{box-shadow:none}}
+
+  .tile{position:absolute;inset:0;border-radius:12px;overflow:hidden;transform:translateZ(2px);box-shadow:0 6px 12px rgba(0,0,0,.45);
+    border:2px solid var(--gold);animation:drop .55s cubic-bezier(.2,1.4,.4,1)}
+  .tile.purr{animation:drop .55s cubic-bezier(.2,1.4,.4,1),purr .5s .55s 2}
+  @keyframes drop{0%{transform:translateZ(160px) rotateX(-25deg);opacity:0}100%{transform:translateZ(2px);opacity:1}}
+  @keyframes purr{0%,100%{transform:translateZ(2px) rotate(0)}25%{transform:translateZ(2px) rotate(-3deg)}75%{transform:translateZ(2px) rotate(3deg)}}
+  .tile.gone{animation:gone .5s forwards}
+  @keyframes gone{to{transform:translateZ(120px) rotate(30deg);opacity:0}}
+
+  .bubble{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) translateZ(40px);font-family:system-ui,sans-serif;font-weight:900;
+    font-size:calc(var(--s)*0.055);padding:2px 9px;border-radius:12px;background:rgba(0,0,0,.7);pointer-events:none;white-space:nowrap;z-index:3}
+  .bubble.pos{color:#9cff9c}.bubble.neg{color:#ff9c9c}.bubble.zero{color:#ddd}
+  .float{position:absolute;left:50%;top:30%;transform:translate(-50%,0) translateZ(50px);font-family:system-ui,sans-serif;font-weight:900;
+    font-size:calc(var(--s)*0.05);pointer-events:none;animation:up 1.3s forwards;text-shadow:0 2px 6px #000;z-index:4}
+  @keyframes up{0%{opacity:0;margin-top:10px}20%{opacity:1}100%{opacity:0;margin-top:-50px}}
+
+  /* kart yüzü */
+  .face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6% 4%;
+    background:var(--bg);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+  .face::before{content:"";position:absolute;inset:4%;border:1px solid rgba(255,255,255,.45);border-radius:8px;pointer-events:none}
+  .face .num{font-size:.8em;letter-spacing:1px;opacity:.95}
+  .face svg{width:72%;flex:1;min-height:0;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}
+  .face .nm{font-size:.78em;letter-spacing:.5px;white-space:nowrap}
+  .face .el{position:absolute;top:5%;right:7%;font-size:.8em}
+  .face .el2{position:absolute;top:5%;left:7%;font-size:.8em}
+  .tile .face{font-size:calc(var(--s)*0.032);padding:5% 3%}
+  .tile .face .num{display:none}
+
+  /* el */
+  #handRow{width:100%;max-width:640px;display:flex;align-items:flex-end;justify-content:center;gap:10px;padding-top:6px}
+  #hand{display:flex;gap:10px;justify-content:center;perspective:800px}
+  .card{width:var(--card-w);height:calc(var(--card-w)*1.55);position:relative;cursor:pointer;transition:transform .25s;font-size:calc(var(--card-w)*0.12)}
+  .card .inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,1.3,.5,1)}
+  .card.back .inner{transform:rotateY(180deg)}
+  .card .face,.card .bk{backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:10px;border:2px solid var(--gold);overflow:hidden;box-shadow:0 10px 20px rgba(0,0,0,.5)}
+  .card .bk{position:absolute;inset:0;transform:rotateY(180deg);
+    background:radial-gradient(circle at 50% 50%,#f3d38b 0 9%,transparent 10%),repeating-radial-gradient(circle at 50% 50%,#3a2266 0 8px,#2a1650 8px 16px);}
+  .card .bk::after{content:"☾";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:2.4em;color:#2a1650}
+  .card:hover{transform:translateY(-6px)}
+  .card.sel{transform:translateY(-16px) scale(1.06)}
+  .card.sel .face{box-shadow:0 0 0 3px #fff,0 0 26px rgba(243,211,139,.9)}
+  .card.deal .inner{animation:deal .7s cubic-bezier(.3,1.3,.5,1)}
+  @keyframes deal{0%{transform:translateY(-60px) rotateY(180deg)}100%{transform:none}}
+  #next{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;letter-spacing:1.5px;opacity:.85;font-family:system-ui,sans-serif}
+  #next .card{--card-w:min(15vw,70px);cursor:default}
+  #next .card:hover{transform:none}
+  #tip{min-height:22px;font-size:14px;text-align:center;padding:6px 10px 0;color:#e8dcff;font-style:italic;max-width:640px}
+
+  /* pencereler */
+  .overlay{position:fixed;inset:0;background:rgba(10,5,25,.72);display:flex;align-items:center;justify-content:center;z-index:20;padding:14px;backdrop-filter:blur(3px)}
+  .panel{background:linear-gradient(160deg,#3a2266,#1d1038);border:1px solid var(--gold);border-radius:20px;padding:22px;max-width:480px;width:100%;
+    max-height:100%;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.6);text-align:center;touch-action:pan-y}
+  .panel h2{color:var(--gold);font-weight:normal;letter-spacing:2px;font-size:26px;margin-bottom:10px}
+  .panel p,.panel li{font-size:15px;line-height:1.55;text-align:left;margin:6px 0}
+  .panel ul{padding-left:18px}
+  .rel{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:10px 0;font-family:system-ui,sans-serif;font-size:13px}
+  .rel div{background:rgba(255,255,255,.07);border-radius:10px;padding:6px}
+  .btn{display:block;width:100%;margin-top:14px;padding:13px;border-radius:14px;border:0;font:inherit;font-size:18px;letter-spacing:1px;cursor:pointer;
+    background:linear-gradient(135deg,#f3d38b,#d9a54a);color:#2a1650;font-weight:bold}
+  .btn.alt{background:rgba(255,255,255,.1);color:var(--ink);font-size:15px;margin-top:8px}
+  .stars{font-size:46px;margin:6px 0;letter-spacing:6px}
+  .big{font-size:44px;color:var(--gold);font-family:system-ui,sans-serif;font-weight:900}
+  a.back{display:inline-block;margin-top:10px;color:#cbb8ee;font-size:14px;text-decoration:none}
+
+  @media (min-width:900px) and (min-height:700px){ :root{--card-w:126px} }
+  @media (max-width:420px){ header h1{font-size:17px} .pill{min-width:50px;padding:3px 8px} .pill b{font-size:18px} .ib{width:34px;height:34px;font-size:15px;flex:none} }
+  @media (max-height:640px){ :root{--card-w:min(20vw,86px)} #board{--s:min(88vw,calc(100vh - 250px),520px)} header h1{font-size:18px} }
+  @media (orientation:landscape) and (max-height:520px){
+    #app{flex-direction:row;flex-wrap:wrap;align-content:center;justify-content:center;gap:8px}
+    header{position:fixed;top:calc(6px + env(safe-area-inset-top));left:10px;right:10px;max-width:none;z-index:2}
+    #stage{flex:none;height:100%}
+    #board{--s:min(calc(100vh - 70px),60vw);transform:rotateX(14deg);margin-top:40px}
+    #handRow{width:auto;flex-direction:column;align-items:center;margin-top:40px}
+    #hand{flex-direction:row}
+    :root{--card-w:min(12vw,80px)}
+    #tip{display:none}
+  }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div id="app">
+  <header>
+    <h1>KEDİ TAROTU<small>☾ AY BAHÇESİ ☽</small></h1>
+    <div class="pill"><b id="score">0</b><span>PUAN</span></div>
+    <div class="pill"><b id="left">16</b><span>YASTIK</span></div>
+    <button class="ib" id="helpBtn" title="Nasıl oynanır">?</button>
+    <button class="ib" id="soundBtn" title="Müzik">♫</button>
+  </header>
+  <div id="stage"><div id="board"></div></div>
+  <div id="tip">Elinden bir kart seç ✦</div>
+  <div id="handRow">
+    <div id="hand"></div>
+    <div id="next"><div id="nextCard"></div><div>SIRADAKİ</div></div>
+  </div>
+</div>
+
+<div id="help" class="overlay hidden">
+  <div class="panel">
+    <h2>☾ Nasıl Oynanır ☽</h2>
+    <p>Ay bahçesindeki <b>16 yastığa</b> tarot kedilerini yerleştir. Acele yok, süre yok — sadece düşün ve planla.</p>
+    <ul>
+      <li>Elinden bir kart seç, sonra boş bir yastığa koy. Koymadan önce kazanacağın puanı görürsün.</li>
+      <li>Kedi, <b>yanındaki</b> (üst, alt, sağ, sol) kedilerle puan kazanır:</li>
+    </ul>
+    <div class="rel">
+      <div>💞 Dost element: <b>+3</b></div><div>🐾 Aynı element: <b>+2</b></div>
+      <div>🙂 Nötr: <b>+1</b></div><div>😾 Düşman: <b>−1</b></div>
+      <div>🔥 Ateş 💞 🌬️ Hava</div><div>💧 Su 💞 🌿 Toprak</div>
+      <div>🔥 Ateş 😾 💧 Su</div><div>🌬️ Hava 😾 🌿 Toprak</div>
+    </div>
+    <ul>
+      <li>Bir <b>satır veya sütun dolunca</b>: 4 farklı element <b>+6</b>, 4 aynı element <b>+8</b>.</li>
+      <li><b>0 · Deli</b> (joker): her komşusuyla +3, satır bonuslarında her elementin yerine geçer.</li>
+      <li><b>XIX · Güneş</b>: çevresindeki (çaprazlar dahil) her kedi için +2. Joker sayılır.</li>
+      <li><b>XVII · Yıldız</b>: aynı satır ve sütundaki her kedi için +1, ama o satır/sütun bonus alamaz.</li>
+      <li><b>XVI · Kule</b>: dolu bir yastığa oynanır ve oradaki kediyi kaldırır. Hatalarını düzeltmek için sakla!</li>
+      <li>"Sıradaki" kartı görebilirsin — ona göre plan yap.</li>
+    </ul>
+    <button class="btn" id="helpOk">Anladım</button>
+  </div>
+</div>
+
+<div id="end" class="overlay hidden">
+  <div class="panel">
+    <h2>☾ Bahçe Tamamlandı ☽</h2>
+    <div class="stars" id="stars">☆☆☆</div>
+    <div class="big" id="final">0</div>
+    <p style="text-align:center" id="endMsg"></p>
+    <p style="text-align:center;color:var(--gold)" id="bestMsg"></p>
+    <button class="btn" id="againBtn">Yeni Bahçe</button>
+    <a class="back" href="../">← Tüm oyunlar</a>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const isTouch = matchMedia('(pointer: coarse)').matches;
+
+// ---------------- veri ----------------
+const EL = {
+  fire:  { n: 'Ateş',   ic: '🔥', bg: 'linear-gradient(160deg,#ffb36b,#e2574c 55%,#8e1e4f)', cat: '#3a0f1c', eye: '#ffe066' },
+  water: { n: 'Su',     ic: '💧', bg: 'linear-gradient(160deg,#8fe3ff,#3a8ee6 55%,#1d2f8a)', cat: '#0d1b44', eye: '#b9f6ff' },
+  air:   { n: 'Hava',   ic: '🌬️', bg: 'linear-gradient(160deg,#f1e6ff,#b39ddb 50%,#5e3fa8)', cat: '#2b1a52', eye: '#fff7b0' },
+  earth: { n: 'Toprak', ic: '🌿', bg: 'linear-gradient(160deg,#d8f5b0,#6cbf6a 55%,#24603a)', cat: '#13301c', eye: '#ffd54f' },
+};
+const REL = {
+  fire:  { fire: 2, air: 3, earth: 1, water: -1 },
+  water: { water: 2, earth: 3, air: 1, fire: -1 },
+  air:   { air: 2, fire: 3, water: 1, earth: -1 },
+  earth: { earth: 2, water: 3, fire: 1, air: -1 },
+};
+const NAMES = {
+  fire: ['Tarçın', 'Kıvılcım', 'Biber', 'Köz', 'Alev'],
+  water: ['Damla', 'İnci', 'Yağmur', 'Dalga', 'Mavi'],
+  air: ['Bulut', 'Tüy', 'Sis', 'Duman', 'Esinti'],
+  earth: ['Zeytin', 'Fındık', 'Yosun', 'Kestane', 'Çınar'],
+};
+const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+const MAJORS = [
+  { kind: 'fool',  name: 'Deli',   num: '0',    bg: 'linear-gradient(160deg,#fff4c2,#f3b54a 50%,#b5651d)', sym: 'fool' },
+  { kind: 'sun',   name: 'Güneş',  num: 'XIX',  bg: 'linear-gradient(160deg,#fff7a8,#ffb300 50%,#e65100)', sym: 'sun' },
+  { kind: 'star',  name: 'Yıldız', num: 'XVII', bg: 'linear-gradient(160deg,#c5cae9,#5c6bc0 50%,#1a237e)', sym: 'star' },
+  { kind: 'tower', name: 'Kule',   num: 'XVI',  bg: 'linear-gradient(160deg,#cfd8dc,#78909c 50%,#263238)', sym: 'tower' },
+];
+const POSES = [
+  // oturan kedi
+  'M30 94 Q20 64 38 50 Q32 42 34 30 L30 12 L43 23 Q50 21 57 23 L70 12 L66 30 Q68 42 62 50 Q80 64 70 94 Z',
+  // tombul kedi
+  'M24 94 Q14 60 36 50 Q30 42 32 31 L28 14 L42 24 Q50 22 58 24 L72 14 L68 31 Q70 42 64 50 Q86 60 76 94 Z',
+  // ince uzun kedi
+  'M34 94 Q28 66 40 52 Q34 44 35 32 L32 11 L44 23 Q50 21 56 23 L68 11 L65 32 Q66 44 60 52 Q72 66 66 94 Z',
+];
+function catSVG(el, pose, extra = '') {
+  const e = EL[el];
+  return `<svg viewBox="0 0 100 100">
+    <path d="M68 90 Q92 88 88 66 Q86 56 93 50" fill="none" stroke="${e.cat}" stroke-width="7" stroke-linecap="round"/>
+    <path d="${POSES[pose]}" fill="${e.cat}"/>
+    <ellipse cx="43" cy="34" rx="3.6" ry="4.6" fill="${e.eye}"/><ellipse cx="57" cy="34" rx="3.6" ry="4.6" fill="${e.eye}"/>
+    <ellipse cx="43" cy="34.5" rx="1.2" ry="3.4" fill="#111"/><ellipse cx="57" cy="34.5" rx="1.2" ry="3.4" fill="#111"/>
+    <path d="M48 41 L52 41 L50 43.5 Z" fill="#f8a5c2"/>
+    <text x="50" y="76" text-anchor="middle" font-size="20">${e.ic}</text>${extra}</svg>`;
+}
+function majorSVG(sym) {
+  const cat = '#2a1650', eye = '#fff4a3';
+  const kitty = (x, y, s) => `<g transform="translate(${x},${y}) scale(${s})"><path d="${POSES[0]}" fill="${cat}"/>
+    <ellipse cx="43" cy="34" rx="3.6" ry="4.6" fill="${eye}"/><ellipse cx="57" cy="34" rx="3.6" ry="4.6" fill="${eye}"/></g>`;
+  if (sym === 'sun') return `<svg viewBox="0 0 100 100"><g fill="#fff59d" stroke="#ff8f00" stroke-width="2">
+    ${Array.from({ length: 12 }, (_, i) => `<path d="M50 50 L${50 + 46 * Math.cos(i * Math.PI / 6 - .13)} ${40 + 46 * Math.sin(i * Math.PI / 6 - .13)} L${50 + 46 * Math.cos(i * Math.PI / 6 + .13)} ${40 + 46 * Math.sin(i * Math.PI / 6 + .13)}Z"/>`).join('')}
+    <circle cx="50" cy="40" r="22"/></g>${kitty(25, 45, .5)}</svg>`;
+  if (sym === 'star') return `<svg viewBox="0 0 100 100"><path d="M50 4 L60 32 L90 32 L66 50 L75 80 L50 62 L25 80 L34 50 L10 32 L40 32Z" fill="#fff9c4" stroke="#ffd54f" stroke-width="2"/>
+    <circle cx="16" cy="12" r="2" fill="#fff"/><circle cx="86" cy="14" r="2.5" fill="#fff"/><circle cx="84" cy="88" r="2" fill="#fff"/>${kitty(28, 50, .45)}</svg>`;
+  if (sym === 'tower') return `<svg viewBox="0 0 100 100"><path d="M34 96 L38 30 L62 30 L66 96Z" fill="#455a64" stroke="#cfd8dc" stroke-width="2"/>
+    <path d="M32 30 L50 12 L68 30Z" fill="#ffca28"/><path d="M72 4 L58 26 L66 26 L54 46" fill="none" stroke="#fff176" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="45" y="44" width="10" height="14" rx="5" fill="#ffe082"/>${kitty(8, 58, .38)}</svg>`;
+  return `<svg viewBox="0 0 100 100"><circle cx="50" cy="44" r="34" fill="#fff8e1" opacity=".35"/>
+    <path d="M30 20 L50 6 L70 20 L62 26 L50 18 L38 26Z" fill="#e53935"/><circle cx="50" cy="6" r="4" fill="#fdd835"/>${kitty(18, 18, .64)}
+    <path d="M10 92 Q50 80 90 92" stroke="#6d4c41" stroke-width="4" fill="none"/></svg>`;
+}
+function faceHTML(c) {
+  if (c.kind === 'cat') {
+    const e = EL[c.el];
+    return `<div class="face" style="--bg:${e.bg}"><span class="el2">${e.ic}</span><span class="el">${e.ic}</span>
+      <div class="num">${ROMAN[c.rank]}</div>${catSVG(c.el, c.pose)}<div class="nm">${c.name}</div></div>`;
+  }
+  return `<div class="face" style="--bg:${c.bg}"><span class="el2">✦</span><span class="el">✦</span><div class="num">${c.num}</div>${majorSVG(c.sym)}<div class="nm">${c.name}</div></div>`;
+}
+
+// ---------------- oyun durumu ----------------
+let deck = [], hand = [], board = [], score = 0, sel = -1, awarded = new Set(), pending = -1, over = false;
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function newDeck() {
+  const d = [];
+  for (const el of Object.keys(EL)) NAMES[el].forEach((name, r) => d.push({ kind: 'cat', el, name, rank: r, pose: (r + el.length) % 3 }));
+  for (const m of MAJORS) d.push({ ...m });
+  return shuffle(d);
+}
+const rc = i => [i >> 2, i & 3];
+const at = (r, c) => (r < 0 || c < 0 || r > 3 || c > 3) ? null : board[r * 4 + c];
+const isWild = c => c && (c.kind === 'fool' || c.kind === 'sun');
+
+function pair(a, b) {
+  if (a.kind === 'fool' || b.kind === 'fool') return 3;
+  if (a.kind !== 'cat' || b.kind !== 'cat') return 1;
+  return REL[a.el][b.el];
+}
+function lineBonus(cards) {
+  if (cards.some(c => !c)) return null;
+  if (cards.some(c => c.kind === 'star')) return { pts: 0 };
+  const els = cards.filter(c => !isWild(c)).map(c => c.el);
+  const uniq = new Set(els).size;
+  if (uniq <= 1) return { pts: 8, name: 'Saf Uyum' };
+  if (uniq === els.length) return { pts: 6, name: 'Dört Element' };
+  return { pts: 0 };
+}
+// bir kartı i hücresine koyunca ne olur?
+function evaluate(i, card) {
+  const [r, c] = rc(i), parts = [], lines = [];
+  if (card.kind === 'tower') return { total: 0, parts, lines, tower: true };
+  if (card.kind === 'star') {
+    for (let k = 0; k < 4; k++) {
+      if (k !== c && at(r, k)) parts.push({ i: r * 4 + k, pts: 1 });
+      if (k !== r && at(k, c)) parts.push({ i: k * 4 + c, pts: 1 });
+    }
+  } else if (card.kind === 'sun') {
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if ((dr || dc) && at(r + dr, c + dc)) parts.push({ i: (r + dr) * 4 + c + dc, pts: 2 });
+  } else {
+    for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const o = at(r + dr, c + dc); if (o) parts.push({ i: (r + dr) * 4 + c + dc, pts: pair(card, o) }); }
+  }
+  // satır / sütun
+  const save = board[i]; board[i] = card;
+  const row = [0, 1, 2, 3].map(k => board[r * 4 + k]), col = [0, 1, 2, 3].map(k => board[k * 4 + c]);
+  for (const [key, cells, idxs] of [['r' + r, row, [0, 1, 2, 3].map(k => r * 4 + k)], ['c' + c, col, [0, 1, 2, 3].map(k => k * 4 + c)]]) {
+    if (awarded.has(key)) continue;
+    const b = lineBonus(cells);
+    if (b) lines.push({ key, idxs, ...b });
+  }
+  board[i] = save;
+  const total = parts.reduce((s, p) => s + p.pts, 0) + lines.reduce((s, l) => s + l.pts, 0);
+  return { total, parts, lines };
+}
+
+// ---------------- çizim ----------------
+const boardEl = $('board');
+for (let i = 0; i < 16; i++) {
+  const d = document.createElement('div'); d.className = 'cell'; d.dataset.i = i;
+  d.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') preview(i); });
+  d.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') clearPreview(); });
+  d.addEventListener('click', () => onCell(i));
+  boardEl.appendChild(d);
+}
+const cellEl = i => boardEl.children[i];
+
+function renderHand(dealIdx = -1) {
+  const h = $('hand'); h.innerHTML = '';
+  hand.forEach((c, k) => {
+    const d = document.createElement('div');
+    d.className = 'card' + (k === sel ? ' sel' : '') + (k === dealIdx ? ' deal' : '');
+    d.innerHTML = `<div class="inner">${faceHTML(c)}<div class="bk"></div></div>`;
+    d.onclick = () => selectCard(k);
+    h.appendChild(d);
+  });
+  const n = $('nextCard');
+  n.innerHTML = deck.length ? `<div class="card"><div class="inner">${faceHTML(deck[deck.length - 1])}<div class="bk"></div></div></div>` : '<div style="opacity:.5;font-size:12px">— boş —</div>';
+  $('score').textContent = score;
+  $('left').textContent = board.filter(x => !x).length;
+}
+function selectCard(k) {
+  if (over) return;
+  sel = sel === k ? -1 : k; pending = -1; clearPreview();
+  renderHand(); sfx('flip');
+  const c = hand[sel];
+  if (!c) tip('Elinden bir kart seç ✦');
+  else if (c.kind === 'tower') { tip('Kule: kaldırmak istediğin kediye dokun (boş yastığa koyarsan kart atılır).'); boardEl.querySelectorAll('.cell.filled').forEach(e => e.classList.add('target')); }
+  else tip(isTouch ? 'Bir yastığa dokun: puanı gör, onaylamak için tekrar dokun.' : 'Bir yastığın üstüne gel: puanı gör, tıkla ve yerleştir.');
+}
+function tip(t) { $('tip').textContent = t; }
+function clearPreview() {
+  boardEl.querySelectorAll('.bubble').forEach(b => b.remove());
+  boardEl.querySelectorAll('.cell.hot').forEach(e => e.classList.remove('hot'));
+}
+function preview(i) {
+  clearPreview();
+  const c = hand[sel]; if (!c || over) return;
+  if (c.kind === 'tower') { if (board[i]) cellEl(i).classList.add('hot'); return; }
+  if (board[i]) return;
+  const ev = evaluate(i, c);
+  const el = cellEl(i); el.classList.add('hot');
+  const b = document.createElement('div');
+  b.className = 'bubble ' + (ev.total > 0 ? 'pos' : ev.total < 0 ? 'neg' : 'zero');
+  b.textContent = (ev.total > 0 ? '+' : '') + ev.total + (ev.lines.some(l => l.pts) ? ' ✦' : '');
+  el.appendChild(b);
+  for (const p of ev.parts) {
+    const pb = document.createElement('div');
+    pb.className = 'bubble ' + (p.pts > 0 ? 'pos' : p.pts < 0 ? 'neg' : 'zero');
+    pb.style.fontSize = 'calc(var(--s)*0.04)'; pb.textContent = (p.pts > 0 ? '+' : '') + p.pts;
+    cellEl(p.i).appendChild(pb);
+  }
+  const ln = ev.lines.filter(l => l.pts);
+  if (ln.length) tip(ln.map(l => `${l.name} +${l.pts}`).join(' · '));
+}
+function onCell(i) {
+  const c = hand[sel]; if (!c || over) return;
+  if (isTouch && pending !== i) { pending = i; preview(i); return; }
+  place(i);
+}
+function floatText(i, txt, color) {
+  const f = document.createElement('div'); f.className = 'float'; f.textContent = txt; f.style.color = color;
+  cellEl(i).appendChild(f); setTimeout(() => f.remove(), 1300);
+}
+function place(i) {
+  const c = hand[sel];
+  if (c.kind === 'tower') {
+    if (board[i]) {
+      const t = cellEl(i).querySelector('.tile'); t.classList.add('gone');
+      const gone = board[i]; board[i] = null;
+      setTimeout(() => { t.remove(); cellEl(i).classList.remove('filled'); }, 500);
+      tip(`Kule, ${gone.name} adlı kediyi bahçeden uzaklaştırdı.`); sfx('tower');
+    } else { tip('Kule dağıldı — kart atıldı.'); sfx('flip'); }
+  } else {
+    if (board[i]) return;
+    const ev = evaluate(i, c);
+    board[i] = c; score += ev.total;
+    const t = document.createElement('div'); t.className = 'tile' + (ev.total >= 5 ? ' purr' : ''); t.innerHTML = faceHTML(c);
+    const el = cellEl(i); el.classList.add('filled'); el.appendChild(t);
+    for (const p of ev.parts) setTimeout(() => floatText(p.i, (p.pts > 0 ? '+' : '') + p.pts, p.pts > 0 ? '#9cff9c' : p.pts < 0 ? '#ff9c9c' : '#ddd'), 350);
+    for (const l of ev.lines) {
+      awarded.add(l.key);
+      if (l.pts) setTimeout(() => { l.idxs.forEach(k => { cellEl(k).classList.remove('line'); void cellEl(k).offsetWidth; cellEl(k).classList.add('line'); }); floatText(i, `${l.name} +${l.pts}`, '#f3d38b'); sfx('chime'); }, 600);
+    }
+    const msgs = ev.total >= 8 ? ['Kediler mırlıyor! 😻', 'Ne güzel bir uyum ✦', 'Ay ışığı parlıyor ☾'] : ev.total >= 4 ? ['Kediler mutlu 🐾', 'Güzel hamle ✦', 'Huzurlu bir köşe'] : ev.total < 0 ? ['Bu kediler pek anlaşamadı 😾', 'Biraz gerginlik var…'] : ['Sakin bir yerleşim', 'Kedi yerine kuruldu'];
+    tip(msgs[Math.random() * msgs.length | 0] + (ev.total ? `  (${ev.total > 0 ? '+' : ''}${ev.total})` : ''));
+    sfx(ev.total >= 5 ? 'purr' : 'place');
+  }
+  boardEl.querySelectorAll('.cell.target').forEach(e => e.classList.remove('target'));
+  hand.splice(sel, 1); sel = -1; pending = -1; clearPreview();
+  let dealt = -1;
+  if (deck.length) { hand.push(deck.pop()); dealt = hand.length - 1; }
+  renderHand(dealt);
+  if (board.every(x => x)) setTimeout(finish, 1500);
+  else if (!hand.length) setTimeout(finish, 1500);
+}
+const THRESH = [50, 70, 85];
+function finish() {
+  over = true;
+  const st = THRESH.filter(t => score >= t).length;
+  $('stars').textContent = '★'.repeat(st) + '☆'.repeat(3 - st);
+  $('final').textContent = score + ' puan';
+  $('endMsg').textContent = ['Kediler biraz huysuz ama yarın yeni bir gece var.', 'Bahçede huzur var. Kediler memnun! 🐾', 'Çok uyumlu bir bahçe! Kediler mırlıyor 😺', 'Mükemmel! Ay bahçesinin efsanesi oldun 🌙✨'][st];
+  const best = +store.get('kedi_tarot_best') || 0;
+  if (score > best) { store.set('kedi_tarot_best', score); $('bestMsg').textContent = '✦ Yeni rekor! ✦'; }
+  else $('bestMsg').textContent = 'Rekor: ' + best;
+  $('end').classList.remove('hidden'); sfx('chime');
+}
+function newGame() {
+  deck = newDeck(); board = Array(16).fill(null); hand = [deck.pop(), deck.pop(), deck.pop()];
+  score = 0; sel = -1; pending = -1; awarded = new Set(); over = false;
+  for (let i = 0; i < 16; i++) { const e = cellEl(i); e.className = 'cell'; e.innerHTML = ''; }
+  $('end').classList.add('hidden'); tip('Elinden bir kart seç ✦');
+  renderHand();
+  document.querySelectorAll('#hand .card').forEach((c, k) => { c.classList.add('back'); setTimeout(() => c.classList.remove('back'), 300 + k * 180); });
+}
+
+// ---------------- ses ----------------
+let actx = null, master = null, musicOn = store.get('kedi_music') !== '0', musicTimer = null;
+function audio() {
+  if (actx) { if (actx.state === 'suspended') actx.resume(); return actx; }
+  try {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    master = actx.createGain(); master.gain.value = 0.6;
+    const delay = actx.createDelay(); delay.delayTime.value = 0.45;
+    const fb = actx.createGain(); fb.gain.value = 0.38;
+    master.connect(actx.destination); master.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(actx.destination);
+    startMusic();
+  } catch (e) { actx = null; }
+  return actx;
+}
+function tone(freq, t0, dur, vol, type = 'sine') {
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + Math.min(0.6, dur * 0.3)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.05);
+}
+const SCALE = [220, 246.9, 277.2, 329.6, 370, 440, 493.9, 554.4, 659.3];
+function startMusic() {
+  if (musicTimer) return;
+  let step = 0;
+  musicTimer = setInterval(() => {
+    if (!actx || !musicOn || document.hidden) return;
+    const t = actx.currentTime;
+    if (step % 4 === 0) { const root = [110, 138.6, 123.5, 92.5][(step / 4 | 0) % 4]; tone(root, t, 6, 0.05); tone(root * 1.5, t, 6, 0.03); }
+    if (Math.random() < 0.7) tone(SCALE[Math.random() * SCALE.length | 0], t + Math.random() * 0.4, 2.8, 0.035, 'triangle');
+    step++;
+  }, 1500);
+}
+function sfx(kind) {
+  if (!audio()) return;
+  const t = actx.currentTime;
+  if (kind === 'place') { tone(659.3, t, 0.6, 0.08); tone(987.8, t + 0.06, 0.5, 0.04); }
+  else if (kind === 'flip') { tone(1318, t, 0.12, 0.03, 'triangle'); }
+  else if (kind === 'chime') { [523.3, 659.3, 784, 1046.5].forEach((f, k) => tone(f, t + k * 0.09, 1.2, 0.06)); }
+  else if (kind === 'tower') { tone(110, t, 0.8, 0.12, 'sawtooth'); tone(82, t + 0.05, 0.9, 0.1); }
+  else if (kind === 'purr') {
+    tone(659.3, t, 0.6, 0.07);
+    const len = actx.sampleRate * 1.2, buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (0.5 + 0.5 * Math.sin(i / actx.sampleRate * PI2 * 24)) * Math.sin(Math.PI * i / len);
+    const s = actx.createBufferSource(); s.buffer = buf;
+    const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 180;
+    const g = actx.createGain(); g.gain.value = 0.5;
+    s.connect(f); f.connect(g); g.connect(actx.destination); s.start(t + 0.2);
+  }
+}
+const PI2 = Math.PI * 2;
+function setMusicBtn() { $('soundBtn').style.opacity = musicOn ? 1 : 0.4; }
+$('soundBtn').onclick = () => { musicOn = !musicOn; store.set('kedi_music', musicOn ? '1' : '0'); setMusicBtn(); audio(); };
+setMusicBtn();
+
+// ---------------- yıldızlı gökyüzü ----------------
+const sky = $('sky'), sctx = sky.getContext('2d');
+let stars = [], flies = [];
+function resizeSky() {
+  const d = Math.min(devicePixelRatio || 1, 2);
+  sky.width = innerWidth * d; sky.height = innerHeight * d; sctx.setTransform(d, 0, 0, d, 0, 0);
+  stars = Array.from({ length: Math.round(innerWidth * innerHeight / 4000) }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: Math.random() * 1.4 + .3, p: Math.random() * PI2 }));
+  flies = Array.from({ length: 14 }, () => ({ x: Math.random() * innerWidth, y: innerHeight * (.3 + Math.random() * .7), p: Math.random() * PI2, s: .2 + Math.random() * .4 }));
+}
+addEventListener('resize', resizeSky); resizeSky();
+function drawSky(t) {
+  t /= 1000;
+  sctx.clearRect(0, 0, innerWidth, innerHeight);
+  // ay
+  const mx = innerWidth * 0.86, my = innerHeight * 0.13, mr = Math.min(innerWidth, innerHeight) * 0.07;
+  const g = sctx.createRadialGradient(mx, my, mr * .5, mx, my, mr * 3); g.addColorStop(0, 'rgba(255,240,200,.25)'); g.addColorStop(1, 'rgba(255,240,200,0)');
+  sctx.fillStyle = g; sctx.beginPath(); sctx.arc(mx, my, mr * 3, 0, PI2); sctx.fill();
+  sctx.fillStyle = '#fff3d1'; sctx.beginPath(); sctx.arc(mx, my, mr, 0, PI2); sctx.fill();
+  sctx.fillStyle = '#2a1650'; sctx.beginPath(); sctx.arc(mx - mr * .45, my - mr * .2, mr * .95, 0, PI2); sctx.fill();
+  for (const s of stars) { sctx.globalAlpha = .35 + .65 * Math.abs(Math.sin(t * .8 + s.p)); sctx.fillStyle = '#fff'; sctx.fillRect(s.x, s.y, s.r, s.r); }
+  for (const f of flies) {
+    f.x += Math.cos(t * f.s + f.p) * .3; f.y += Math.sin(t * f.s * 1.3 + f.p) * .25;
+    sctx.globalAlpha = .4 + .6 * Math.abs(Math.sin(t * 1.5 + f.p));
+    const fg = sctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, 7); fg.addColorStop(0, '#fff6a0'); fg.addColorStop(1, 'rgba(255,246,160,0)');
+    sctx.fillStyle = fg; sctx.beginPath(); sctx.arc(f.x, f.y, 7, 0, PI2); sctx.fill();
+  }
+  sctx.globalAlpha = 1;
+  requestAnimationFrame(drawSky);
+}
+requestAnimationFrame(drawSky);
+
+// tahtanın fareyle hafif eğilmesi (masaüstü)
+addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse' || innerHeight < 520) return;
+  const x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5;
+  boardEl.style.transform = `rotateX(${24 - y * 6}deg) rotateY(${x * 6}deg)`;
+});
+
+// ---------------- başlat ----------------
+$('helpBtn').onclick = () => $('help').classList.remove('hidden');
+$('helpOk').onclick = () => { $('help').classList.add('hidden'); store.set('kedi_seen', '1'); audio(); };
+$('againBtn').onclick = newGame;
+document.addEventListener('pointerdown', () => audio(), { once: true });
+newGame();
+if (!store.get('kedi_seen')) $('help').classList.remove('hidden');
+window.__kt = { evaluate, get board() { return board; }, get hand() { return hand; }, get deck() { return deck; }, get score() { return score; }, newDeck, lineBonus };
+</script>
+</body>
+</html>
