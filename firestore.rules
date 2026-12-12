@@ -1,0 +1,32 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function benim(uid) { return request.auth != null && request.auth.uid == uid; }
+    function adOk(d) { return d.ad is string && d.ad.size() >= 2 && d.ad.size() <= 16 && d.emoji is string && d.emoji.size() <= 16; }
+
+    // Profil (fotoğraf dahil) sadece sahibine açık.
+    match /uyeler/{uid} {
+      allow get, delete: if benim(uid);
+      allow create, update: if benim(uid)
+        && request.resource.data.keys().hasOnly(['ad', 'emoji', 'foto'])
+        && adOk(request.resource.data)
+        && request.resource.data.foto is string && request.resource.data.foto.size() < 60000;
+    }
+    // Kişi başı tek oy; oy değiştirilebilir.
+    match /oylar/{uid} {
+      allow read: if request.auth != null;
+      allow create, update: if benim(uid)
+        && request.resource.data.keys().hasOnly(['oy'])
+        && request.resource.data.oy in ['formula-1', 'kedi-tarotu', 'araba-tasarla', 'sampiyonlar-ligi'];
+    }
+    // Futbol skor yarışı.
+    match /skorlar/{uid} {
+      allow read: if request.auth != null;
+      allow create, update: if benim(uid)
+        && request.resource.data.keys().hasOnly(['ad', 'emoji', 'puan'])
+        && adOk(request.resource.data)
+        && request.resource.data.puan is int && request.resource.data.puan >= 0 && request.resource.data.puan <= 1000000;
+      allow delete: if benim(uid);
+    }
+  }
+}
