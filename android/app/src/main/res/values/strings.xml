@@ -4,4 +4,5 @@
     <!-- AdMob numaraları: 7/B Oyunları uygulaması ve ödüllü reklam birimi -->
     <string name="admob_uygulama" translatable="false">ca-app-pub-3369384630422604~1502653777</string>
     <string name="admob_odullu" translatable="false">ca-app-pub-3369384630422604/9461034848</string>
+    <string name="admob_banner" translatable="false">ca-app-pub-3369384630422604/9806977214</string>
 </resources>

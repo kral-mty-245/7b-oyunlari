@@ -19,7 +19,8 @@ public class Reklam {
     private final Activity activity;
     private final WebView web;
     private RewardedAd ad;
-    private boolean started, loading, showWhenReady, earned;
+    private static boolean started;
+    private boolean loading, showWhenReady, earned;
 
     Reklam(Activity activity, WebView web) {
         this.activity = activity;
@@ -43,18 +44,21 @@ public class Reklam {
         });
     }
 
+    static void init(Activity activity) {
+        if (started) return;
+        started = true;
+        // çocuklara uygun, kişiselleştirilmemiş reklam
+        MobileAds.setRequestConfiguration(new RequestConfiguration.Builder()
+                .setTagForChildDirectedTreatment(RequestConfiguration.TAG_FOR_CHILD_DIRECTED_TREATMENT_TRUE)
+                .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G)
+                .build());
+        MobileAds.initialize(activity, status -> { });
+    }
+
     private void load() {
         if (ad != null || loading) return;
         loading = true;
-        if (!started) {
-            started = true;
-            // çocuklara uygun, kişiselleştirilmemiş reklam
-            MobileAds.setRequestConfiguration(new RequestConfiguration.Builder()
-                    .setTagForChildDirectedTreatment(RequestConfiguration.TAG_FOR_CHILD_DIRECTED_TREATMENT_TRUE)
-                    .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G)
-                    .build());
-            MobileAds.initialize(activity, status -> { });
-        }
+        init(activity);
         RewardedAd.load(activity, activity.getString(R.string.admob_odullu), new AdRequest.Builder().build(),
                 new RewardedAdLoadCallback() {
                     @Override

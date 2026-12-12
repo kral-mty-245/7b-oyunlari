@@ -21,8 +21,13 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.WebChromeClient;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.window.OnBackInvokedDispatcher;
+
+import com.google.android.gms.ads.AdRequest;
+import com.google.android.gms.ads.AdSize;
+import com.google.android.gms.ads.AdView;
 
 /**
  * 7/B Oyunları sitesini tam ekran gösteren basit WebView uygulaması.
@@ -35,6 +40,10 @@ public class MainActivity extends Activity {
     private static final String PATH = "/7b-oyunlari";
 
     private WebView web;
+    private FrameLayout bannerBox;
+    private AdView banner;
+    private int bannerWidth;
+    private boolean onHome;
     private TextView errorView;
     private boolean hadError = false;
     private static final int FILE_REQUEST = 7;
@@ -104,6 +113,7 @@ public class MainActivity extends Activity {
             @Override
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
                 hadError = false;
+                showBanner(isHome(url));
             }
 
             @Override
@@ -116,7 +126,17 @@ public class MainActivity extends Activity {
                 errorView.setVisibility(hadError ? View.VISIBLE : View.GONE);
             }
         });
-        root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        // banner sitenin üstünü örtmez, altında kendi yerinde durur
+        LinearLayout column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.addView(web, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        bannerBox = new FrameLayout(this);
+        bannerBox.setVisibility(View.GONE);
+        column.addView(bannerBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        column.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l != or - ol && onHome) v.post(() -> showBanner(onHome)); // ekran döndü
+        });
+        root.addView(column, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         errorView = new TextView(this);
         errorView.setText("İnternet bağlantısı yok 😕\n\nOyunlar internetten yükleniyor.\nBağlanınca buraya dokun.");
@@ -151,6 +171,41 @@ public class MainActivity extends Activity {
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(HOME);
+    }
+
+    private static boolean isHome(String url) {
+        Uri u = Uri.parse(url);
+        String p = u.getPath() == null ? "" : u.getPath();
+        return HOST.equals(u.getHost()) && (p.equals(PATH) || p.equals(PATH + "/") || p.equals(PATH + "/index.html"));
+    }
+
+    /** AdMob banner'ı yalnızca ana sayfada görünür, oyunlarda gizlenir. */
+    private void showBanner(boolean show) {
+        onHome = show;
+        if (!show) {
+            bannerBox.setVisibility(View.GONE);
+            if (banner != null) banner.pause();
+            return;
+        }
+        int width = (int) (web.getWidth() / getResources().getDisplayMetrics().density);
+        if (width <= 0) return; // ekran henüz ölçülmedi, ölçülünce yeniden çağrılır
+        bannerBox.setVisibility(View.VISIBLE);
+        if (banner != null && bannerWidth == width) {
+            banner.resume();
+            return;
+        }
+        if (banner != null) {
+            bannerBox.removeAllViews();
+            banner.destroy();
+        }
+        Reklam.init(this);
+        bannerWidth = width;
+        banner = new AdView(this);
+        banner.setAdUnitId(getString(R.string.admob_banner));
+        banner.setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(this, width));
+        bannerBox.addView(banner, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        banner.loadAd(new AdRequest.Builder().build());
     }
 
     @Override
@@ -203,11 +258,13 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        if (banner != null && onHome) banner.resume();
     }
 
     @Override
     protected void onPause() {
         web.onPause();
+        if (banner != null) banner.pause();
         super.onPause();
     }
 
@@ -219,6 +276,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (banner != null) banner.destroy();
         if (web != null) web.destroy();
         super.onDestroy();
     }

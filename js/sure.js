@@ -1,9 +1,10 @@
-// Misafir oyun süresi ve ödüllü reklam. Her oyunun <head> kısmına eklenir: <script src="../js/sure.js"></script>
-// Yalnızca süre ve ödül mantığı buradadır; hesabı olanlara sınır uygulanmaz.
+// Günlük oyun süresi, ödüllü reklam ve ana sayfa banner'ı. Her oyunun <head> kısmına eklenir: <script src="../js/sure.js"></script>
+// Misafirin ve hesabı olanın günlük süresi farklı, reklam ödülleri aynıdır.
 (() => {
   // AdSense yayıncı numaran: 'ca-pub-...' . Boşken web sitesinde reklam çıkmaz.
   const ADSENSE = 'ca-pub-3369384630422604';
-  const GUNLUK_DK = 10;
+  const BANNER = '9245925775'; // AdSense görüntülü reklam biriminin numarası
+  const MISAFIR_DK = 10, UYE_DK = 30;
   // Aynı gün izlenen kaçıncı reklam kaç dakika ekler (4. reklamda toplam 30 dakika olur)
   const DAKIKA = [5, 5, 5, 15, 5];
   const GUN = 864e5;
@@ -14,7 +15,8 @@
   const oku = () => { let d; try { d = JSON.parse(localStorage.getItem('misafir_sure')); } catch {} d = d || {}; const b = new Date(), g = `${b.getFullYear()}-${b.getMonth() + 1}-${b.getDate()}`; return d.gun === g ? d : { gun: g, sn: 0, ekDk: 0, reklam: 0, serbest: d.serbest || 0 }; };
   const yaz = d => { try { localStorage.setItem('misafir_sure', JSON.stringify(d)); } catch {} };
   const misafir = () => { try { return localStorage.getItem('uye_turu') !== 'uye'; } catch { return true; } };
-  const kalan = () => { if (!misafir()) return Infinity; const d = oku(); return d.serbest > Date.now() ? Infinity : Math.max(0, (GUNLUK_DK + d.ekDk) * 60 - d.sn); };
+  const gunluk = () => misafir() ? MISAFIR_DK : UYE_DK;
+  const kalan = () => { const d = oku(); return d.serbest > Date.now() ? Infinity : Math.max(0, (gunluk() + d.ekDk) * 60 - d.sn); };
   function odulVer() {
     const d = oku(); d.reklam++; let m;
     if (d.reklam >= 10) { d.serbest = Math.max(d.serbest, Date.now() + 2 * GUN); d.reklam = 0; m = '2 gün boyunca sınırsız oynayabilirsin!'; }
@@ -48,49 +50,70 @@
     document.head.append(st); pen = document.createElement('dialog'); pen.id = 'surePen'; ic = document.createElement('div'); pen.append(ic); document.body.append(pen);
     // oyunun tuş ve dokunma dinleyicileri pencereyi bozmasın
     for (const o of ['keydown', 'keyup', 'pointerdown', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'mousedown']) pen.addEventListener(o, e => e.stopPropagation());
-    pen.addEventListener('cancel', e => { if (oyunda && kalan() <= 0) e.preventDefault(); }); pen.addEventListener('close', () => { mod = ''; durdur(false); window.Sure.degisti?.(); if (oyunda && kalan() <= 0) ac('bitti'); });
+    pen.addEventListener('cancel', e => { if (oyunda && kalan() <= 0) e.preventDefault(); }); pen.addEventListener('close', () => { if (gizli || pen.open) return; mod = ''; oyCb = null; bekliyor = false; durdur(false); window.Sure.degisti?.(); if (oyunda && kalan() <= 0) ac('bitti'); });
   }
   const hesapAc = () => { if (window.Sure.hesapAc) { pen.close(); window.Sure.hesapAc(); } else location.href = kok + '?hesap=1'; };
   function ciz() {
     const d = oku(), k = kalan(), var_ = reklamVar();
-    if (mod === 'uyari') ic.innerHTML = `<h2>Misafir hesap</h2><p>Misafir hesaplarda <b>günlük ${GUNLUK_DK} dakika</b> oyun hakkı var. Bugün kalan: <b>${sureYaz(k)}</b>.</p><p>Hesap açarsan süre sınırı olmaz, hesap ücretsiz.</p><div class="dg"><button class="ana" data-i="kapat">Tamam</button><button data-i="hesap">Hesap aç</button></div>`;
-    else ic.innerHTML = `<h2>${k <= 0 ? 'Bugünkü süren doldu' : 'Oyun süresi'}</h2><p>${k <= 0 ? `${var_ ? 'Devam etmek için reklam izle ya da ücretsiz hesap aç.' : uygulama ? 'Devam etmek için ücretsiz hesap aç. Reklam izleyip süre kazanmak için uygulamayı güncelle.' : 'Devam etmek için ücretsiz hesap aç.'} Yarın yine ${GUNLUK_DK} dakikan olacak.` : `Kalan süren: <b>${sureYaz(k)}</b>`}</p>${var_ ? `<ul>${[[1, '1 reklam', '+5 dakika'], [4, '4 reklam', 'toplam 30 dakika'], [6, '6 reklam', '1 gün sınırsız'], [10, '10 reklam', '2 gün sınırsız']].map(([n, a, b]) => `<li class="${d.reklam >= n ? 'ok' : ''}"><span>${a}</span><b>${b}</b></li>`).join('')}</ul><p>Bugün izlediğin reklam: <b>${d.reklam}</b></p>` : ''}<div class="dg">${var_ ? `<button class="ana" data-i="reklam">Reklam izle (${sonraki(d.reklam)})</button>` : ''}<button class="${var_ ? '' : 'ana'}" data-i="hesap">Hesap aç, sınırsız oyna</button>${k > 0 ? `<button class="ince" data-i="kapat">${oyunda ? 'Oyuna devam et' : 'Kapat'}</button>` : oyunda ? `<a class="ince" href="${kok}">Oyun listesine dön</a>` : '<button class="ince" data-i="kapat">Kapat</button>'}</div><p class="dm" role="status"></p>`;
+    const ms = misafir();
+    if (mod === 'uyari') ic.innerHTML = `<h2>${ms ? 'Misafir hesap' : 'Hesabın hazır'}</h2><p>${ms ? 'Misafir hesaplarda' : 'Hesabınla'} <b>günlük ${gunluk()} dakika</b> oyun hakkı${ms ? '' : 'n'} var. Bugün kalan: <b>${sureYaz(k)}</b>.</p>${ms ? `<p>Ücretsiz hesap açarsan günde ${UYE_DK} dakika oynarsın.</p>` : ''}<div class="dg"><button class="ana" data-i="kapat">Tamam</button>${ms ? '<button data-i="hesap">Hesap aç</button>' : ''}</div>`;
+    else if (mod === 'oy') ic.innerHTML = `<h2>Oy ver</h2><p>Oyunun sayılması için <b>kısa 1 reklam</b> izle. Reklam bitince oyun kaydedilir.</p><div class="dg"><button class="ana" data-i="reklam">Reklamı izle ve oy ver</button><button class="ince" data-i="kapat">Vazgeç</button></div><p class="dm" role="status"></p>`;
+    else ic.innerHTML = `<h2>${k <= 0 ? 'Bugünkü süren doldu' : 'Oyun süresi'}</h2><p>${k <= 0 ? `${var_ ? `Devam etmek için reklam izle${ms ? ' ya da ücretsiz hesap aç' : ''}.` : (ms ? 'Devam etmek için ücretsiz hesap aç.' : '') + (uygulama ? ' Reklam izleyip süre kazanmak için uygulamayı güncelle.' : '')} Yarın yine ${gunluk()} dakikan olacak.` : `Kalan süren: <b>${sureYaz(k)}</b>`}</p>${var_ ? `<ul>${[[1, '1 reklam', '+5 dakika'], [4, '4 reklam', 'toplam 30 dakika'], [6, '6 reklam', '1 gün sınırsız'], [10, '10 reklam', '2 gün sınırsız']].map(([n, a, b]) => `<li class="${d.reklam >= n ? 'ok' : ''}"><span>${a}</span><b>${b}</b></li>`).join('')}</ul><p>Bugün izlediğin reklam: <b>${d.reklam}</b></p>` : ''}<div class="dg">${var_ ? `<button class="ana" data-i="reklam">Reklam izle (${sonraki(d.reklam)})</button>` : ''}${ms ? `<button class="${var_ ? '' : 'ana'}" data-i="hesap">Hesap aç, günde ${UYE_DK} dakika oyna</button>` : ''}${k > 0 ? `<button class="ince" data-i="kapat">${oyunda ? 'Oyuna devam et' : 'Kapat'}</button>` : oyunda ? `<a class="ince" href="${kok}">Oyun listesine dön</a>` : '<button class="ince" data-i="kapat">Kapat</button>'}</div><p class="dm" role="status"></p>`;
     const m = ic.querySelector('.dm'); if (m) m.textContent = bilgi;
     ic.querySelectorAll('[data-i]').forEach(b => b.onclick = () => ({ kapat: () => pen.close(), hesap: hesapAc, reklam: reklamIzle })[b.dataset.i](b));
     if (mod !== 'uyari' && var_ && !izleniyor) hazirla();
   }
-  function ac(m) { if (!misafir() && m !== 'uyari') return; kur(); mod = m; bilgi = ''; durdur(true); ciz(); if (!pen.open) pen.showModal(); }
+  function ac(m) { if (gizli) return; kur(); mod = m; bilgi = ''; durdur(true); ciz(); if (!pen.open) pen.showModal(); }
 
   /* ---- reklam: uygulamada AdMob, webde AdSense (H5 oyun reklamı) ---- */
-  let izleniyor = false, goster = null, hazirlaniyor = false, odul = false, yuklendi = false;
+  let oyCb = null, gizli = false, izleniyor = false, goster = null, hazirlaniyor = false, odul = false, yuklendi = false;
   const reklamVar = () => uygulama ? !!window.AndroidReklam : !!ADSENSE;
   const durum = t => { bilgi = t; const m = ic?.querySelector('.dm'); if (m) m.textContent = t; };
-  function bitti(kazandi, neden) { izleniyor = false; goster = null; const m = kazandi ? odulVer() : neden || 'Reklam bitmeden kapandı, ödül verilmedi.'; if (pen?.open) { bilgi = m; ciz(); } window.Sure.degisti?.(); }
-  window.__reklamSonuc = s => { if (izleniyor) bitti(s === 'odul', s === 'yok' ? 'Şu an gösterilecek reklam yok. Biraz sonra tekrar dene.' : ''); };
+  const YOK = 'Şu an gösterilecek reklam yok. Biraz sonra tekrar dene.';
+  // anket: reklam izlenince ya da gösterilecek reklam yoksa oy sayılır
+  function oySay() { const f = oyCb; oyCb = null; izleniyor = bekliyor = false; if (pen.open) pen.close(); f?.(); }
+  function reklamYok(t) { bekliyor = false; if (mod === 'oy') oySay(); else durum(t || YOK); }
+  function bitti(kazandi, neden) {
+    const acik = gizli || pen.open; izleniyor = gizli = false; goster = null;
+    if (mod === 'oy') { if (kazandi || neden) return oySay(); bilgi = 'Reklam bitmeden kapandı, oyun sayılmadı.'; ciz(); if (!pen.open) pen.showModal(); return; }
+    const m = kazandi ? odulVer() : neden || 'Reklam bitmeden kapandı, ödül verilmedi.'; if (acik) { bilgi = m; ciz(); if (!pen.open) pen.showModal(); } window.Sure.degisti?.();
+  }
+  window.__reklamSonuc = s => { if (izleniyor) bitti(s === 'odul', s === 'yok' ? YOK : ''); };
+  function betik() { // Google reklam kodu, sayfada bir kez
+    if (yuklendi) return; yuklendi = true; window.adsbygoogle = window.adsbygoogle || []; const s = document.createElement('script'); s.async = true; s.crossOrigin = 'anonymous'; s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + ADSENSE; s.setAttribute('data-tag-for-child-directed-treatment', '1'); if (location.hostname === 'localhost') s.setAttribute('data-adbreak-test', 'on');
+    s.onerror = () => { hazirlaniyor = yuklendi = false; s.remove(); if (bekliyor) reklamYok('Reklam yüklenemedi. Reklam engelleyici açıksa kapatıp tekrar dene.'); }; document.head.append(s);
+  }
+  function banner() { // web ana sayfası; uygulamada banner'ı Android tarafı gösterir
+    const k = document.getElementById('banner'); if (uygulama || !ADSENSE || !BANNER || !k) return;
+    const i = document.createElement('ins'); i.className = 'adsbygoogle'; i.style.display = 'block'; Object.assign(i.dataset, { adClient: ADSENSE, adSlot: BANNER, adFormat: 'horizontal', fullWidthResponsive: 'false' }); if (location.hostname === 'localhost') i.dataset.adtest = 'on';
+    k.append(i); betik(); window.adsbygoogle.push({});
+  }
+  let ayarli = false;
   function hazirla() { // reklam önceden istenir, düğmeye basınca gösterilir
     if (uygulama) return window.AndroidReklam.hazirla(); if (goster || hazirlaniyor) return;
-    if (!yuklendi) { yuklendi = true; window.adsbygoogle = window.adsbygoogle || []; const s = document.createElement('script'); s.async = true; s.crossOrigin = 'anonymous'; s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + ADSENSE; s.setAttribute('data-tag-for-child-directed-treatment', '1'); if (location.hostname === 'localhost') s.setAttribute('data-adbreak-test', 'on'); s.onerror = () => { hazirlaniyor = false; yuklendi = false; s.remove(); durum('Reklam yüklenemedi. Reklam engelleyici açıksa kapatıp tekrar dene.'); }; document.head.append(s); window.adsbygoogle.push({ preloadAdBreaks: 'on', sound: 'on' }); }
+    betik(); if (!ayarli) { ayarli = true; window.adsbygoogle.push({ preloadAdBreaks: 'on', sound: 'on' }); }
     hazirlaniyor = true; odul = false;
-    // Google yanıt vermezse (site onaylanmadıysa olur) kullanıcı beklemede kalmasın
-    setTimeout(() => { if (!bekliyor || goster) return; bekliyor = hazirlaniyor = false; durum('Şu an gösterilecek reklam yok. Biraz sonra tekrar dene.'); }, 12000);
     window.adsbygoogle.push({ type: 'reward', name: 'misafir-sure', beforeReward: f => { hazirlaniyor = false; goster = f; if (bekliyor) { bekliyor = false; durum('Reklam hazır, düğmeye tekrar bas.'); } }, beforeAd() {}, afterAd() {}, adViewed() { odul = true; }, adDismissed() { odul = false; },
-      adBreakDone: p => { hazirlaniyor = false; if (izleniyor) return bitti(odul && p.breakStatus === 'viewed'); goster = null; if (bekliyor) { bekliyor = false; durum('Şu an gösterilecek reklam yok. Biraz sonra tekrar dene.'); } } });
+      adBreakDone: p => { hazirlaniyor = false; if (izleniyor) return bitti(odul && p.breakStatus === 'viewed'); goster = null; if (bekliyor) reklamYok(); } });
   }
-  let bekliyor = false;
+  let bekliyor = false, sinir;
   function reklamIzle() {
     if (izleniyor) return;
     if (uygulama) { izleniyor = true; durum('Reklam açılıyor...'); return window.AndroidReklam.goster(); }
-    if (goster) { izleniyor = true; durum(''); return goster(); }
+    if (goster) { izleniyor = gizli = true; durum(''); pen.close(); return goster(); } // açık pencere reklamın üstünü örtmesin
     bekliyor = true; durum('Reklam hazırlanıyor...'); hazirla();
+    // Google yanıt vermezse (site onaylanmadıysa olur) kullanıcı beklemede kalmasın
+    clearTimeout(sinir); sinir = setTimeout(() => { if (!bekliyor || goster) return; hazirlaniyor = false; reklamYok(); }, mod === 'oy' ? 6000 : 12000);
   }
 
   /* ---- sayaç ---- */
   let son = Date.now(), uyardi = false;
   function say() {
-    const t = Date.now(), g = Math.min(2, (t - son) / 1000); son = t; if (!oyunda || dur || document.hidden || !misafir()) return; const d = oku(); if (d.serbest > t) return; d.sn += g; yaz(d); const k = kalan();
-    if (k <= 0) return ac('bitti'); if (k <= 60 && !uyardi) { uyardi = true; const n = document.createElement('div'); n.id = 'sureNot'; kur(); n.textContent = 'Misafir süren bitiyor: 1 dakika kaldı'; document.body.append(n); setTimeout(() => n.remove(), 4000); } if (k > 60) uyardi = false;
+    const t = Date.now(), g = Math.min(2, (t - son) / 1000); son = t; if (!oyunda || dur || document.hidden) return; const d = oku(); if (d.serbest > t) return; d.sn += g; yaz(d); const k = kalan();
+    if (k <= 0) return ac('bitti'); if (k <= 60 && !uyardi) { uyardi = true; const n = document.createElement('div'); n.id = 'sureNot'; kur(); n.textContent = 'Oyun süren bitiyor: 1 dakika kaldı'; document.body.append(n); setTimeout(() => n.remove(), 4000); } if (k > 60) uyardi = false;
   }
-  window.Sure = { kalan, sureYaz, ac, misafir };
-  addEventListener('DOMContentLoaded', () => { if (!oyunda) return; if (kalan() <= 0) ac('bitti'); setInterval(say, 1000); });
+  function oyReklami(f) { if (!reklamVar()) return f(); ac('oy'); oyCb = f; }
+  window.Sure = { kalan, sureYaz, ac, misafir, oyReklami };
+  addEventListener('DOMContentLoaded', () => { if (!oyunda) return banner(); if (kalan() <= 0) ac('bitti'); setInterval(say, 1000); });
   addEventListener('pageshow', e => { son = Date.now(); if (e.persisted && oyunda && kalan() <= 0) ac('bitti'); });
 })();

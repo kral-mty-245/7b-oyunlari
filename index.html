@@ -39,10 +39,11 @@
   .oy::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--y);background:var(--r);opacity:.38;transition:width .5s}
   .oy>*{position:relative}.oy b{white-space:nowrap;font-variant-numeric:tabular-nums}.oy.benim{border-color:var(--r)}.oy:hover{border-color:var(--r)}
   #anketDurum{opacity:.75;font-size:15px;min-height:1.4em}
+  #banner{max-width:1100px;margin:0 auto;padding:0 20px}#banner:has(ins[data-ad-status=filled]){padding-bottom:40px}#banner ins[data-ad-status=unfilled]{display:none!important}
   #skor{padding-bottom:50px}#skor ol{list-style:none}#skor li{display:flex;align-items:center;gap:12px;padding:9px 4px;border-bottom:1px solid #2c2840}#skor li span:nth-child(2){flex:1;overflow:hidden;text-overflow:ellipsis}#skor li b{font-variant-numeric:tabular-nums}#skor li.benim{color:#ffd400}
-  #kapi{margin:auto;width:min(420px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto;background:#1d1a2b;color:#fff;border:2px solid #37314f;border-radius:20px;padding:24px}
-  #kapi::backdrop{background:#0b0912d9}#kapi h2{font-size:28px;margin-bottom:8px}#kapi p{line-height:1.45;margin-bottom:14px}
-  .dugme{display:block;width:100%;text-align:center;background:#ffd400;color:#12101c;font-weight:850;font-size:17px;border-radius:13px;padding:13px;margin-top:9px;cursor:pointer}.dugme.ikinci{background:#37314f;color:#fff}.dugme.ucuncu{background:none;box-shadow:inset 0 0 0 2px #37314f;color:#fff}.dugme:disabled{opacity:.5}
+  #kapi,#guncel{margin:auto;width:min(420px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto;background:#1d1a2b;color:#fff;border:2px solid #37314f;border-radius:20px;padding:24px}
+  #kapi::backdrop,#guncel::backdrop{background:#0b0912d9}#kapi h2,#guncel h2{font-size:28px;margin-bottom:8px}#kapi p,#guncel p{line-height:1.45;margin-bottom:14px}
+  .dugme{display:block;text-decoration:none;width:100%;text-align:center;background:#ffd400;color:#12101c;font-weight:850;font-size:17px;border-radius:13px;padding:13px;margin-top:9px;cursor:pointer}.dugme.ikinci{background:#37314f;color:#fff}.dugme.ucuncu{background:none;box-shadow:inset 0 0 0 2px #37314f;color:#fff}.dugme:disabled{opacity:.5}
   .yazi{display:block;background:none;padding:12px;margin:4px auto 0;opacity:.8}
   #kapi form>label{display:block;font-weight:650;font-size:15px;margin-bottom:12px}#kapi form>label input{display:block;width:100%;margin-top:6px;background:#12101c;border:2px solid #37314f;border-radius:11px;padding:12px;font-size:16px}
   .emo{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin:10px 0 14px}.emo input{position:absolute;opacity:0}.emo span{overflow:hidden;display:flex;align-items:center;justify-content:center;aspect-ratio:1;font-size:22px;border-radius:10px;background:#12101c;border:2px solid transparent;cursor:pointer}.emo input:checked+span{border-color:#ffd400}.emo input:focus-visible+span{outline:3px solid #ffd400}
@@ -59,8 +60,23 @@
   <p>Bir oyun seç ve oynamaya başla!</p>
   <a id="apk" href="indir/" style="display:inline-block;margin-top:18px;background:#00c853;color:#06240f;font-weight:900;padding:10px 20px;border-radius:12px;text-decoration:none">📱 Android uygulamasını indir</a>
 </header>
-<script>if (navigator.userAgent.includes('7BOyunlariApp')) document.getElementById('apk').remove();</script>
+<dialog id="guncel"><h2>Güncelleme var!</h2><p>Uygulamanın yeni sürümü <b id="yeniS"></b> çıktı. Sende <b id="eskiS"></b> var. İndirme telefonunun tarayıcısında açılır, inen dosyaya dokunup kur. Kayıtların silinmez.</p><a class="dugme" id="guncelI">İndir</a><button class="dugme ucuncu" id="guncelS">Sonra</button></dialog>
+<script>
+  // Uygulamada: indirme düğmesi gizlenir, yeni sürüm varsa güncelleme olarak geri gelir
+  (async () => {
+    const u = navigator.userAgent.match(/7BOyunlariApp\/([\d.]+)/); if (!u) return;
+    const $ = i => document.getElementById(i), apk = $('apk'), d = $('guncel'); apk.hidden = true;
+    const yeni = (await (await fetch('indir/surum.txt', { cache: 'no-store' })).text()).trim(), no = s => +s.split('.').pop();
+    if (!/^\d+\.\d+\.\d+$/.test(yeni) || no(yeni) <= no(u[1])) return;
+    // GitHub adresi uygulamanın dışında, telefonun tarayıcısında açılır
+    apk.href = $('guncelI').href = 'https://github.com/kral-mty-245/7b-oyunlari/releases/download/v' + yeni + '/7b-oyunlari.apk';
+    apk.textContent = '⬇️ Güncelleme var, indir'; apk.hidden = false; $('yeniS').textContent = yeni; $('eskiS').textContent = u[1];
+    $('guncelI').onclick = $('guncelS').onclick = () => d.close();
+    let sordu; try { sordu = sessionStorage.getItem('guncel'); sessionStorage.setItem('guncel', '1'); } catch {} if (!sordu) d.showModal();
+  })().catch(console.warn);
+</script>
 <main id="liste"></main>
+<div id="banner"></div>
 <section id="skor" hidden><h2>Futbolda en çok puan toplayanlar</h2><ol id="skorListe"></ol></section>
 <dialog id="kapi"><div id="kapiIc"></div></dialog>
 <footer>7/B tarafından yapıldı 🎮 · <a href="gizlilik/" style="color:inherit">Gizlilik</a></footer>
