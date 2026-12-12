@@ -2,7 +2,7 @@
 // Yalnızca süre ve ödül mantığı buradadır; hesabı olanlara sınır uygulanmaz.
 (() => {
   // AdSense yayıncı numaran: 'ca-pub-...' . Boşken web sitesinde reklam çıkmaz.
-  const ADSENSE = '';
+  const ADSENSE = 'ca-pub-3369384630422604';
   const GUNLUK_DK = 10;
   // Aynı gün izlenen kaçıncı reklam kaç dakika ekler (4. reklamda toplam 30 dakika olur)
   const DAKIKA = [5, 5, 5, 15, 5];
@@ -71,6 +71,8 @@
     if (uygulama) return window.AndroidReklam.hazirla(); if (goster || hazirlaniyor) return;
     if (!yuklendi) { yuklendi = true; window.adsbygoogle = window.adsbygoogle || []; const s = document.createElement('script'); s.async = true; s.crossOrigin = 'anonymous'; s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + ADSENSE; s.setAttribute('data-tag-for-child-directed-treatment', '1'); if (location.hostname === 'localhost') s.setAttribute('data-adbreak-test', 'on'); s.onerror = () => { hazirlaniyor = false; yuklendi = false; s.remove(); durum('Reklam yüklenemedi. Reklam engelleyici açıksa kapatıp tekrar dene.'); }; document.head.append(s); window.adsbygoogle.push({ preloadAdBreaks: 'on', sound: 'on' }); }
     hazirlaniyor = true; odul = false;
+    // Google yanıt vermezse (site onaylanmadıysa olur) kullanıcı beklemede kalmasın
+    setTimeout(() => { if (!bekliyor || goster) return; bekliyor = hazirlaniyor = false; durum('Şu an gösterilecek reklam yok. Biraz sonra tekrar dene.'); }, 12000);
     window.adsbygoogle.push({ type: 'reward', name: 'misafir-sure', beforeReward: f => { hazirlaniyor = false; goster = f; if (bekliyor) { bekliyor = false; durum('Reklam hazır, düğmeye tekrar bas.'); } }, beforeAd() {}, afterAd() {}, adViewed() { odul = true; }, adDismissed() { odul = false; },
       adBreakDone: p => { hazirlaniyor = false; if (izleniyor) return bitti(odul && p.breakStatus === 'viewed'); goster = null; if (bekliyor) { bekliyor = false; durum('Şu an gösterilecek reklam yok. Biraz sonra tekrar dene.'); } } });
   }
