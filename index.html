@@ -72,7 +72,11 @@
     apk.href = $('guncelI').href = 'https://github.com/kral-mty-245/7b-oyunlari/releases/download/v' + yeni + '/7b-oyunlari.apk';
     apk.textContent = '⬇️ Güncelleme var, indir'; apk.hidden = false; $('yeniS').textContent = yeni; $('eskiS').textContent = u[1];
     $('guncelI').onclick = $('guncelS').onclick = () => d.close();
-    let sordu; try { sordu = sessionStorage.getItem('guncel'); sessionStorage.setItem('guncel', '1'); } catch {} if (!sordu) d.showModal();
+    let sordu; try { sordu = sessionStorage.getItem('guncel'); sessionStorage.setItem('guncel', '1'); } catch {} if (sordu) return;
+    // giriş penceresi de açılacaksa onu bekle, güncelleme en önde dursun
+    const girisli = () => { try { return localStorage.getItem('uye_turu'); } catch {} };
+    for (let i = 0; i < 40 && !$('kapi')?.open && !girisli(); i++) await new Promise(r => setTimeout(r, 200));
+    d.showModal();
   })().catch(console.warn);
 </script>
 <main id="liste"></main>
