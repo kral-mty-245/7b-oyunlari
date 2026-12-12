@@ -411,6 +411,7 @@ function finish() {
   $('stars').textContent = '★'.repeat(st) + '☆'.repeat(3 - st);
   $('final').textContent = score + ' puan';
   $('endMsg').textContent = ['Kediler biraz huysuz ama yarın yeni bir gece var.', 'Bahçede huzur var. Kediler memnun! 🐾', 'Çok uyumlu bir bahçe! Kediler mırlıyor 😺', 'Mükemmel! Ay bahçesinin efsanesi oldun 🌙✨'][st];
+  window.Sure?.skor('kedi', Math.round(score));
   const best = +store.get('kedi_tarot_best') || 0;
   if (score > best) { store.set('kedi_tarot_best', score); $('bestMsg').textContent = '✦ Yeni rekor! ✦'; }
   else $('bestMsg').textContent = 'Rekor: ' + best;

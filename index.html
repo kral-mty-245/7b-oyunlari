@@ -40,7 +40,9 @@
   .oy>*{position:relative}.oy b{white-space:nowrap;font-variant-numeric:tabular-nums}.oy.benim{border-color:var(--r)}.oy:hover{border-color:var(--r)}
   #anketDurum{opacity:.75;font-size:15px;min-height:1.4em}
   #banner{max-width:1100px;margin:0 auto;padding:0 20px}#banner:has(ins[data-ad-status=filled]){padding-bottom:40px}#banner ins[data-ad-status=unfilled]{display:none!important}
-  #skor{padding-bottom:50px}#skor ol{list-style:none}#skor li{display:flex;align-items:center;gap:12px;padding:9px 4px;border-bottom:1px solid #2c2840}#skor li span:nth-child(2){flex:1;overflow:hidden;text-overflow:ellipsis}#skor li b{font-variant-numeric:tabular-nums}#skor li.benim{color:#ffd400}
+  #skor{max-width:1100px;padding-bottom:50px}#skorListe{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px}
+  .tablo{background:#1d1a2b;border:2px solid #2c2840;border-radius:18px;padding:16px 18px}.tablo h3{font-size:20px}.tablo h3+p{font-size:14px;margin:2px 0 8px;color:var(--r)}.tablo .bosT{opacity:.7;padding:10px 0}
+  .tablo ol{list-style:none}.tablo li{display:flex;align-items:center;gap:10px;padding:8px 6px;border-radius:9px}.tablo li i{font-style:normal;font-weight:800;width:1.1em;text-align:center;opacity:.65}.tablo .ad{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tablo li b{font-variant-numeric:tabular-nums}.tablo li.benim{background:#37314f;font-weight:700}
   #kapi,#guncel{margin:auto;width:min(420px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto;background:#1d1a2b;color:#fff;border:2px solid #37314f;border-radius:20px;padding:24px}
   #kapi::backdrop,#guncel::backdrop{background:#0b0912d9}#kapi h2,#guncel h2{font-size:28px;margin-bottom:8px}#kapi p,#guncel p{line-height:1.45;margin-bottom:14px}
   .dugme{display:block;text-decoration:none;width:100%;text-align:center;background:#ffd400;color:#12101c;font-weight:850;font-size:17px;border-radius:13px;padding:13px;margin-top:9px;cursor:pointer}.dugme.ikinci{background:#37314f;color:#fff}.dugme.ucuncu{background:none;box-shadow:inset 0 0 0 2px #37314f;color:#fff}.dugme:disabled{opacity:.5}
@@ -81,7 +83,7 @@
 </script>
 <main id="liste"></main>
 <div id="banner"></div>
-<section id="skor" hidden><h2>Futbolda en çok puan toplayanlar</h2><ol id="skorListe"></ol></section>
+<section id="skor" hidden><h2>Skor tabloları</h2><div id="skorListe"></div></section>
 <dialog id="kapi"><div id="kapiIc"></div></dialog>
 <footer>7/B tarafından yapıldı 🎮 · <a href="gizlilik/" style="color:inherit">Gizlilik</a></footer>
 <script>

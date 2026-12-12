@@ -113,7 +113,9 @@
     if (k <= 0) return ac('bitti'); if (k <= 60 && !uyardi) { uyardi = true; const n = document.createElement('div'); n.id = 'sureNot'; kur(); n.textContent = 'Oyun süren bitiyor: 1 dakika kaldı'; document.body.append(n); setTimeout(() => n.remove(), 4000); } if (k > 60) uyardi = false;
   }
   function oyReklami(f) { if (!reklamVar()) return f(); ac('oy'); oyCb = f; }
-  window.Sure = { kalan, sureYaz, ac, misafir, oyReklami };
+  // skor tablosu: puan burada bekler, ana sayfa açılınca hesaba yazılır (site.js). topla: puanlar birikir, yoksa en yükseği tutulur
+  function skor(oyun, puan, topla) { const k = 'skor_bek_' + oyun; try { const e = +localStorage.getItem(k) || 0; localStorage.setItem(k, topla ? e + puan : Math.max(e, puan)); } catch {} }
+  window.Sure = { skor, kalan, sureYaz, ac, misafir, oyReklami };
   addEventListener('DOMContentLoaded', () => { if (!oyunda) return banner(); if (kalan() <= 0) ac('bitti'); setInterval(say, 1000); });
   addEventListener('pageshow', e => { son = Date.now(); if (e.persisted && oyunda && kalan() <= 0) ac('bitti'); });
 })();

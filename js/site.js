@@ -103,14 +103,39 @@ async function anketYukle() {
 function oyVer(id) { if (!ben) return kapi('ilk'); if (id !== oyum) window.Sure.oyReklami(() => oyKaydet(id)); }
 async function oyKaydet(id) { $('anketDurum').textContent = 'Kaydediliyor...'; try { await F.setDoc(F.doc(db, 'oylar', ben.uid), { oy: id }); await anketYukle(); } catch (e) { console.error(e); $('anketDurum').textContent = 'Oyun kaydedilemedi, tekrar dene.'; } }
 
-/* ---- futbol skor yarışı ---- */
-function skorCiz(l) { $('skor').hidden = !l.length; $('skorListe').replaceChildren(...l.map(p => { const s = document.createElement('li'); if (p.id === ben?.uid) s.className = 'benim'; s.append(resim({ emoji: p.emoji }, 30), Object.assign(document.createElement('span'), { textContent: p.ad }), Object.assign(document.createElement('b'), { textContent: p.puan })); return s; })); }
+/* ---- skor tabloları ---- */
+const SKOR = [
+  { id: 'f1', ad: 'Formula 1', alt: 'Yarışlarda toplanan puan', renk: '#ff4b3e', emoji: '🏎️', topla: true },
+  { id: 'kedi', ad: 'Kedi Tarotu', alt: 'En yüksek bahçe puanı', renk: '#9b7bff', emoji: '🐈‍⬛', eski: 'kedi_tarot_best' },
+  { id: 'araba', ad: 'Kendi Arabanı Tasarla!', alt: 'En yüksek test puanı', renk: '#ffb02e', emoji: '🛠️', eski: 'araba_rekor' },
+  { id: 'futbol', ad: 'Şampiyonlar Ligi', alt: 'Maçlarda toplanan puan', renk: '#3ecf7a', emoji: '⚽', eski: 'fut_puan', topla: true },
+];
+const skorYol = o => o.id === 'futbol' ? ['skorlar'] : ['tablolar', o.id, 'skorlar'];
+function skorCiz(l) {
+  $('skor').hidden = !l.length; $('skorListe').replaceChildren(...l.map(({ o, satir }) => {
+    const k = document.createElement('div'), yaz = (e, t, c = '') => Object.assign(document.createElement(e), { textContent: t, className: c }); k.className = 'tablo'; k.style.setProperty('--r', o.renk); k.append(yaz('h3', o.emoji + ' ' + o.ad), yaz('p', o.alt));
+    if (!satir) k.append(yaz('p', 'Skorlar yüklenemedi. Sayfayı yenile.', 'bosT')); else if (!satir.length) k.append(yaz('p', 'Henüz skor yok, ilk sen ol!', 'bosT'));
+    else { const ol = document.createElement('ol'); ol.append(...satir.map((p, i) => { const s = document.createElement('li'); if (p.id === ben?.uid) s.className = 'benim'; s.append(yaz('i', i + 1), resim({ emoji: p.emoji }, 30), yaz('span', p.ad, 'ad'), yaz('b', p.puan)); return s; })); k.append(ol); } return k;
+  }));
+}
+// oyunların bıraktığı puanı, o an girişli olan hesaba yazar
+async function skorGonder(o) {
+  const r = F.doc(db, ...skorYol(o), ben.uid), bek = 'skor_bek_' + o.id, goc = 'skor_goc_' + o.id, d = await F.getDoc(r), var_ = d.exists() ? d.data() : null, sunucu = var_?.puan || 0;
+  let p = Math.max(0, Math.round(+yerel.get(bek)) || 0);
+  if (o.eski && !yerel.get(goc)) { // tablolar gelmeden önceki rekorlar, cihazın sahibi olan hesaba bir kez aktarılır
+    const sahip = yerel.get('fut_sahip'); if (!sahip || sahip === ben.uid) { const e = Math.max(0, parseInt(yerel.get(o.eski)) || 0); p = o.topla ? Math.max(p, e - sunucu) : Math.max(p, e); }
+  }
+  const puan = Math.min(1e6, o.topla ? sunucu + p : Math.max(sunucu, p)); yerel.sil(bek);
+  try { if (puan && (puan !== sunucu || var_.ad !== profil.ad || var_.emoji !== profil.emoji)) await F.setDoc(r, { ad: profil.ad, emoji: profil.emoji, puan }); if (o.eski) yerel.set(goc, '1'); }
+  catch (e) { window.Sure.skor(o.id, p, o.topla); throw e; }
+}
+let skorda = false;
 async function skorYukle() {
-  try { // bu cihazdaki puan, hangi hesapla kazanıldıysa ona yazılır
-    const puan = Math.min(1e6, Math.max(0, parseInt(yerel.get('fut_puan')) || 0)), sahip = yerel.get('fut_sahip');
-    if (puan && (!sahip || sahip === ben.uid)) { const r = F.doc(db, 'skorlar', ben.uid), e = await F.getDoc(r); if (!e.exists() || e.data().puan < puan || e.data().emoji !== profil.emoji || e.data().ad !== profil.ad) await F.setDoc(r, { ad: profil.ad, emoji: profil.emoji, puan: Math.max(puan, e.exists() ? e.data().puan : 0) }); yerel.set('fut_sahip', ben.uid); }
-    const q = await F.getDocs(F.query(F.collection(db, 'skorlar'), F.orderBy('puan', 'desc'), F.limit(10))); skorCiz(q.docs.map(d => ({ id: d.id, ...d.data() })));
-  } catch (e) { console.error(e); }
+  if (skorda || !ben) return; skorda = true; const kim = ben.uid;
+  const l = await Promise.all(SKOR.map(async o => {
+    try { await skorGonder(o); } catch (e) { console.error(e); }
+    try { const q = await F.getDocs(F.query(F.collection(db, ...skorYol(o)), F.orderBy('puan', 'desc'), F.limit(5))); return { o, satir: q.docs.map(d => ({ id: d.id, ...d.data() })) }; } catch (e) { console.error(e); return { o }; }
+  })); skorda = false; if (ben?.uid === kim) skorCiz(l); else if (ben) skorYukle();
 }
 setInterval(() => { if (ben && !document.hidden) anketYukle(); }, 60000);
 addEventListener('pageshow', e => { if (e.persisted && ben) hazir(); });

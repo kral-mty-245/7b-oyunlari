@@ -327,6 +327,7 @@ const AI_NAMES = ['Şimşek', 'Roket', 'Kartal', 'Turbo', 'Rüzgar', 'Yıldırı
 const CARS = 12, PLAYER_SLOT = 9;
 const TOP = [0.85, 0.94, 1.0];      // rakiplerin düz yol hızı
 const CORN = [0.78, 0.9, 1.02];     // rakiplerin viraj hızı
+let yarisPuan = 0; // skor tablosu: sıralama puanı x zorluk
 let selColor = 0, LAPS = 2, DIFF = 1, AUTO = 0, trackIdx = +(store.get('f1_track') || 0) % TRACKS.length;
 const MAXS = 560, ACC = 340, BRAKE = 660, COAST = 90, TURN = 2.9, CAR_R = 21;
 
@@ -809,7 +810,8 @@ function trackUpdate(c, dt) {
       c.finished = true; c.finishTime = raceTime;
       if (c.isPlayer) {
         const pos = order().indexOf(c) + 1;
-        showMsg(pos === 1 ? '🏆 KAZANDIN!' : '🏁 ' + pos + '. OLDUN', 3, pos === 1 ? '#ffd400' : '#fff');
+        yarisPuan = ([25, 18, 15, 12, 10, 8, 6, 4, 2, 1][pos - 1] || 0) * (DIFF + 1); window.Sure?.skor('f1', yarisPuan, true);
+        showMsg((pos === 1 ? '🏆 KAZANDIN!' : '🏁 ' + pos + '. OLDUN') + '<small>+' + yarisPuan + ' puan</small>', 3, pos === 1 ? '#ffd400' : '#fff');
         finT = 0; beep(880, 0.15); setTimeout(() => beep(1320, 0.3), 160);
       }
     }
