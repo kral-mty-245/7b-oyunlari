@@ -65,6 +65,14 @@ public class MainActivity extends Activity {
         try { ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) { }
         s.setUserAgentString(s.getUserAgentString() + " 7BOyunlariApp/" + ver);
 
+        web.addJavascriptInterface(new Reklam(this, web), "AndroidReklam");
+        // APK güncellemesi gibi indirmeleri telefonun tarayıcısı yapar
+        web.setDownloadListener((url, agent, disposition, mime, length) -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+            } catch (ActivityNotFoundException ignored) { }
+        });
+
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {

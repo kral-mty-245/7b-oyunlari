@@ -32,7 +32,7 @@
   <h1>7/B Oyunları</h1>
   <p class="sub">Android uygulaması · Tüm oyunlar tek uygulamada</p>
   <a class="dl" href="7b-oyunlari.apk" download="7b-oyunlari.apk">⬇ APK İNDİR</a>
-  <div class="meta" id="meta">Android 8 ve üzeri · çok küçük boyut</div>
+  <div class="meta" id="meta">Android 8 ve üzeri</div>
 
   <div class="card">
     <h2>📲 Nasıl kurulur?</h2>
@@ -46,7 +46,7 @@
 
   <div class="card">
     <h2>🛡️ Güvenli mi?</h2>
-    <p>Uygulama sadece bu siteyi tam ekran açar. Sadece <b>internet</b> ve <b>titreşim</b> izni ister; rehber, kamera, konum gibi hiçbir şeye erişmez.
+    <p>Uygulama sadece bu siteyi tam ekran açar. Rehber, kamera, konum gibi bilgilerine erişmez. Misafirler isterse ek süre için Google AdMob reklamı izleyebilir; reklam kimliği izni kapalıdır.
       APK, GitHub üzerinde açık kaynak koddan otomatik derlenir ve dijital sertifikayla imzalanır.</p>
     <p style="margin-top:8px">Uygulama Google Play'de olmadığı için Play Protect ilk kurulumda <b>"uygulamayı tara"</b> diye sorabilir —
       <b>Tara</b>'ya basman yeterli. "Bilinmeyen geliştirici" uyarısı çıkarsa <b>Diğer ayrıntılar → Yine de yükle</b>'yi seç.</p>
@@ -59,7 +59,7 @@
 </main>
 <script>
   fetch('surum.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : null).then(v => {
-    if (v) document.getElementById('meta').textContent = 'Sürüm ' + v.trim() + ' · Android 8 ve üzeri · çok küçük boyut';
+    if (v) document.getElementById('meta').textContent = 'Sürüm ' + v.trim() + ' · Android 8 ve üzeri';
   }).catch(() => {});
   fetch('sha256.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : null).then(h => {
     if (h) document.getElementById('sha').innerHTML = 'APK dosyasının SHA-256 değeri:<br><code>' + h.trim() + '</code>';

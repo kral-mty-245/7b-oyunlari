@@ -21,19 +21,25 @@ async function basla() {
 let kayitSuruyor = false;
 async function degisti(u) {
   if (kayitSuruyor) return;
-  ben = u; profil = null; oyum = null;
-  if (!u) { cubuk(); anketCiz(null); skorCiz([]); return kapi('ilk'); }
+  ben = u; profil = null; oyum = null; tur();
+  if (!u) { cubuk(); anketCiz(null); skorCiz([]); return kapi(hesapIste() ? 'kayit' : 'ilk'); }
   try { const d = await F.getDoc(F.doc(db, 'uyeler', u.uid)); profil = d.exists() ? d.data() : null; } catch (e) { console.error(e); }
   if (!profil) profil = { ad: u.isAnonymous ? 'Misafir' : 'Oyuncu', emoji: '🎮', foto: '' };
-  hazir();
+  hazir(); if (u.isAnonymous && hesapIste()) kapi('kayit');
 }
-function hazir() { $('kapi').close(); cubuk(); anketYukle(); skorYukle(); }
+// süre sınırı (sure.js) yalnızca misafire uygulanır
+function tur() { if (!ben) yerel.sil('uye_turu'); else yerel.set('uye_turu', ben.isAnonymous ? 'misafir' : 'uye'); }
+function hesapIste() { const u = new URL(location); if (!u.searchParams.has('hesap')) return false; u.searchParams.delete('hesap'); history.replaceState(null, '', u); return true; }
+window.Sure.hesapAc = () => kapi('kayit');
+window.Sure.degisti = () => { if (profil) cubuk(); };
+function hazir() { tur(); $('kapi').close(); cubuk(); anketYukle(); skorYukle(); }
 
 /* ---- üst çubuk ---- */
 function resim(p, b) { const e = document.createElement('span'); e.className = 'pp'; e.style.cssText = `width:${b}px;height:${b}px;font-size:${b * .56}px`; if (p.foto?.startsWith('data:image/')) { const i = new Image(); i.src = p.foto; i.alt = ''; e.append(i); } else e.textContent = p.emoji; return e; }
 function cubuk() {
   const c = $('cubuk'); c.replaceChildren(); const b = document.createElement('button');
-  if (profil) { b.append(resim(profil, 34), Object.assign(document.createElement('b'), { textContent: profil.ad })); if (ben.isAnonymous) b.append(Object.assign(document.createElement('small'), { textContent: 'misafir' })); b.onclick = () => kapi('profil'); }
+  if (profil) { b.append(resim(profil, 34), Object.assign(document.createElement('b'), { textContent: profil.ad })); if (ben.isAnonymous) b.append(Object.assign(document.createElement('small'), { textContent: 'misafir' })); b.onclick = () => kapi('profil');
+    if (ben.isAnonymous) { const s = document.createElement('button'); s.id = 'sureB'; s.textContent = 'Kalan süre: ' + window.Sure.sureYaz(window.Sure.kalan()); s.onclick = () => window.Sure.ac('kazan'); c.append(s); } }
   else { b.textContent = 'Giriş yap'; b.onclick = () => kapi('ilk'); } c.append(b);
 }
 
@@ -74,7 +80,7 @@ async function gonder(ne, f) {
   if (ne === 'misafir') await A.signInAnonymously(auth);
   else if (auth.currentUser?.isAnonymous) await A.linkWithCredential(auth.currentUser, A.EmailAuthProvider.credential(posta(ad), f.sifre.value));
   else await A.createUserWithEmailAndPassword(auth, posta(ad), f.sifre.value);
-  ben = auth.currentUser; profil = p; await yaz(p); hazir();
+  ben = auth.currentUser; profil = p; await yaz(p); hazir(); if (ne === 'misafir') window.Sure.ac('uyari');
 }
 async function kucult(d) { // 160 px kare; konum gibi gizli bilgiler de silinmiş olur
   const b = await createImageBitmap(d), s = Math.min(b.width, b.height), c = document.createElement('canvas'); c.width = c.height = 160; c.getContext('2d').drawImage(b, (b.width - s) / 2, (b.height - s) / 2, s, s, 0, 0, 160, 160); return c.toDataURL('image/jpeg', .8);
