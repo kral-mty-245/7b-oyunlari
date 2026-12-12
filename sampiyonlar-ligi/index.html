@@ -2,15 +2,15 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Şampiyonlar Ligi – 7/B Oyunları</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  html,body{height:100%;overflow:hidden;background:#0c2a1f;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  html,body{height:100%;overflow:hidden;background:#0c2a1f;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   button,select{font:inherit;color:inherit;border:0;cursor:pointer}
   :focus-visible{outline:3px solid #ffe14d;outline-offset:2px}
   canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-  #menu{position:fixed;inset:0;overflow:auto;background:#0c2a1fd4;padding:18px 16px 30px}
+  #menu{position:fixed;inset:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:#0c2a1fd4;padding:18px 16px 30px}
   #menu>div{max-width:720px;margin:0 auto}
   .ust{display:flex;justify-content:space-between;align-items:center;gap:10px}
   .ust a,.geri{color:#fff;text-decoration:none;font-weight:700;background:#17452f;padding:9px 14px;border-radius:10px}
@@ -46,10 +46,18 @@
   #joy{position:absolute;left:18px;bottom:calc(24px + env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:#0a1f1777;border:2px solid #ffffff55;display:none}
   #joy u{position:absolute;left:38px;top:38px;width:56px;height:56px;border-radius:50%;background:#ffffffc9}
   .tb{position:absolute;width:72px;height:72px;border-radius:50%;background:#0a1f17a8;border:2px solid #ffffff66;display:none;align-items:center;justify-content:center;font-weight:850;font-size:13px;user-select:none;-webkit-user-select:none}
-  .tb.b{filter:brightness(1.5)}body.dokun.mac_ .tb{display:flex}body.dokun.mac_ #joy{display:block}body.dokun #guc{bottom:calc(238px + env(safe-area-inset-bottom));width:110px;margin-left:-55px}body:not(.mac_) #guc{display:none}
+  .tb.b{filter:brightness(1.5)}body.dokun.mac_ .tb{display:flex}body.dokun.mac_ #joy{display:block}body.dokun #guc{bottom:calc(5px + env(safe-area-inset-bottom));width:110px;margin-left:-55px}body:not(.mac_) #guc{display:none}
   #bS{right:14px;bottom:calc(96px + env(safe-area-inset-bottom));background:#d63b2bd0;width:80px;height:80px}#bP{right:100px;bottom:calc(60px + env(safe-area-inset-bottom));background:#2b7fd6d0}#bC{right:104px;bottom:calc(146px + env(safe-area-inset-bottom));background:#8a3fd1d0}#bK{right:18px;bottom:calc(16px + env(safe-area-inset-bottom));background:#2e9e5bd0}
   #son{position:fixed;inset:0;background:#0a1f17d9;display:none;align-items:center;justify-content:center;padding:18px;text-align:center}#son.ac{display:flex}#son>div{background:#14402b;border-radius:18px;padding:24px;max-width:400px;width:100%}#son h2{margin-top:0;font-size:30px}#son .bs{font-size:50px;font-weight:900;font-variant-numeric:tabular-nums}#son p{line-height:1.6;margin-top:8px;color:#d7eadf}
   @media(max-width:480px){.ana{grid-template-columns:1fr}.ana button.b{grid-column:auto}#skor{font-size:13px}}
+  body.dokun [data-g=iki]{display:none}
+  #joy{left:calc(18px + env(safe-area-inset-left))}#bS{right:calc(14px + env(safe-area-inset-right))}#bP{right:calc(100px + env(safe-area-inset-right))}#bC{right:calc(104px + env(safe-area-inset-right))}#bK{right:calc(18px + env(safe-area-inset-right))}#dur{right:calc(10px + env(safe-area-inset-right))}
+  @media(orientation:landscape) and (max-height:520px){
+    body.dokun #guc{bottom:14px;width:150px;margin-left:-75px}#skor{top:6px;font-size:14px}#skor span,#skor b,#skor em{padding:5px 10px}#dur{top:8px}
+    #isabet{bottom:12px}body:not(.mac_) #ip{bottom:auto!important;top:46px;font-size:14px}body.mac_ #ip{bottom:44px}
+    h1{margin:10px 0 4px;font-size:38px}.alt{margin-bottom:12px}#menu{padding:10px calc(16px + env(safe-area-inset-right)) 20px calc(16px + env(safe-area-inset-left))}.ana{grid-template-columns:repeat(3,1fr)}.ana button{padding:11px;font-size:16px}.ana button.b{grid-column:1/4;font-size:19px}
+    #son h2{font-size:24px;margin-bottom:4px}#son>div{padding:14px 20px}#son .bs{font-size:36px;line-height:1.1}.git{margin-top:10px;padding:12px}
+  }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 </head>
@@ -62,6 +70,7 @@
 <div id="son" role="dialog"><div id="sic"></div></div>
 <script type="module">
 import * as THREE from 'three';
+import { dokunmatik, kaliteAyari, tamEkran } from '../js/mobil.js';
 const $ = i => document.getElementById(i), R = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hyp = Math.hypot, sec = a => a[R() * a.length | 0];
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
@@ -78,10 +87,10 @@ const kaydet = () => { store.set('fut_kayit', D); store.set('fut_puan', D.puan);
 
 /* ---------- SAHNE ---------- */
 const GX = 34, GZ = 22, KW = 3.3, KH = 2.35;
-const ren = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true }); ren.setPixelRatio(Math.min(devicePixelRatio, 1.6)); ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap; ren.toneMapping = THREE.ACESFilmicToneMapping;
+const ren = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true }); ren.setPixelRatio(Math.min(devicePixelRatio, dokunmatik ? 1.5 : 1.6)); ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap; ren.toneMapping = THREE.ACESFilmicToneMapping;
 const sc = new THREE.Scene(); sc.background = new THREE.Color('#7db8dc'); sc.fog = new THREE.Fog('#8cc0de', 90, 220);
 const cam = new THREE.PerspectiveCamera(45, 1, .1, 400); sc.add(new THREE.HemisphereLight('#dff1ff', '#3c7a43', 1.5));
-const gun = new THREE.DirectionalLight('#fff0d0', 2.4); gun.position.set(-26, 46, 22); gun.castShadow = true; gun.shadow.mapSize.set(2048, 2048); Object.assign(gun.shadow.camera, { left: -46, right: 46, top: 36, bottom: -36, near: 5, far: 130 }); gun.shadow.bias = -.0007; sc.add(gun);
+const gun = new THREE.DirectionalLight('#fff0d0', 2.4); gun.position.set(-26, 46, 22); gun.castShadow = true; gun.shadow.mapSize.set(dokunmatik ? 1024 : 2048, dokunmatik ? 1024 : 2048); Object.assign(gun.shadow.camera, { left: -46, right: 46, top: 36, bottom: -36, near: 5, far: 130 }); gun.shadow.bias = -.0007; sc.add(gun);
 const mat = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: .8, ...o }), ekle = (p, g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = true; p.add(o); return o; };
 { // çim ve çizgiler
   const c = document.createElement('canvas'), S = 24; c.width = 80 * S; c.height = 56 * S; const g = c.getContext('2d'), X = x => (x + 40) * S, Z = z => (z + 28) * S;
@@ -191,7 +200,7 @@ function adim(dt) {
   const oy = M.hal === 'oyun'; if (oy) { M.t += dt; if (M.t >= D.sure * 30 && !(T.sut !== undefined && !T.sah)) { if (M.yari === 1) { M.yari = 2; M.t = 0; mesaj('İkinci yarı', 1.6); duduk(2); santra(1); } else return macBit(); } }
   const z0 = ZOR[D.zor]; T.kil -= dt;
   // kontrol edilen oyuncu
-  for (let t = 0; t < 2; t++) if (insan(t)) { const s = T.sah; if (s && s.t === t && !s.gk) M.akt[t] = s; else if (!(M.alici && M.alici.t === t && !M.alici.gk)) { const a = M.akt[t], d = p => hyp(p.x - T.x - T.vx * .25, p.z - T.z - T.vz * .25), e = pl.filter(p => p.t === t && !p.gk && p.st <= 0).sort((a, b) => d(a) - d(b))[0]; if (!a || (e && d(e) < d(a) - 2.2)) M.akt[t] = e || a; } }
+  for (let t = 0; t < 2; t++) if (insan(t)) { const s = T.sah; if (!s || s.t !== t) M.sarj[t] = 0; if (s && s.t === t && !s.gk) M.akt[t] = s; else if (!(M.alici && M.alici.t === t && !M.alici.gk)) { const a = M.akt[t], d = p => hyp(p.x - T.x - T.vx * .25, p.z - T.z - T.vz * .25), e = pl.filter(p => p.t === t && !p.gk && p.st <= 0).sort((a, b) => d(a) - d(b))[0]; if (!a || (e && d(e) < d(a) - 2.2)) M.akt[t] = e || a; } }
   const yak = [0, 1].map(t => pl.filter(p => p.t === t && !p.gk && p.st <= 0).sort((a, b) => hyp(a.x - T.x, a.z - T.z) - hyp(b.x - T.x, b.z - T.z)));
   const gir = [insan(0) ? girdi(0) : null, insan(1) ? girdi(1) : null]; basK = [];
   for (const p of pl) {
@@ -253,6 +262,7 @@ const ray = new THREE.Raycaster(), duz = new THREE.Plane(new THREE.Vector3(1, 0,
 function penNok(e) { ray.setFromCamera({ x: e.clientX / innerWidth * 2 - 1, y: 1 - e.clientY / innerHeight * 2 }, cam); if (ray.ray.intersectPlane(duz, v3)) { nokta.z = clamp(v3.z, -KW + .2, KW - .2); nokta.y = clamp(v3.y, .3, KH - .2); } }
 $('c').addEventListener('pointermove', e => { if (mod === 'pen' && !dur) penNok(e); });
 $('c').addEventListener('pointerdown', e => { if (mod !== 'pen' || dur) return; penNok(e); if (P.hal === 'nisan') { P.sarj = true; P.t = 0; } else penKale(); });
+addEventListener('pointercancel', () => { if (P) P.sarj = false; });
 addEventListener('pointerup', () => { if (mod === 'pen' && P.sarj) penVur(); });
 const ibre = () => Math.sin(P.t * 3.4 - 1.57);
 function penKale() { if (P.hal === 'kalebekle') { P.dal = { ...nokta }; nisan.visible = true; } else if (P.hal === 'kalesec') { P.dal = { ...nokta }; penKos(); } }
@@ -312,7 +322,7 @@ function ligMac(l) {
   const m = l.ele.find(m => !m.s && (m.a === l.ben || m.b === l.ben)), r = m.a === l.ben ? m.b : m.a, ok = (s, p) => { const c = x => m.a === l.ben ? x : [x[1], x[0]]; m.s = c(s); if (p) m.pn = c(p); const g = kaz(m) === l.ben; if (l.asama === 'yari') { l.ele.filter(x => !x.s).forEach(simEle); const f = { a: kaz(l.ele[0]), b: kaz(l.ele[1]) }; if (g) l.asama = 'final'; else { simEle(f); l.samp = kaz(f); l.asama = 'bitti'; } l.ele.push(f); } else if (g) { l.asama = 'kupa'; D.kupa++; D.para += 300; D.puan += 300; kaydet(); coskula(.5); } else { l.asama = 'bitti'; l.samp = r; } store.set('fut_lig', l); ligEkr(l); };
   macBas(TAKIM[l.ben], TAKIM[r], { lig: 1, bitti(a, b) { if (a !== b) ok([a, b]); else penBas(TAKIM[l.ben], TAKIM[r], { lig: 1, bitti: (x, y) => ok([a, b], [x, y]) }); } });
 }
-ic.onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.g) return G[d.g](); if (d.t) { D.takim = +d.t; } if (d.r) rakip = +d.r; if (d.z) D.zor = +d.z; if (d.s) D.sure = +d.s; if (d.d) { const i = +d.i, k = d.d; if (D.acik[k].includes(i)) D.sec[k] = i; else if (D.para >= DUKKAN[k][i][1]) { D.para -= DUKKAN[k][i][1]; D.acik[k].push(i); D.sec[k] = i; bip(880, .2); } else { b.querySelector('small').textContent = `${DUKKAN[k][i][1] - D.para} altın daha lazım`; return; } topBoya(); } kaydet(); yenile(); };
+ic.onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.g) { if (['oyna', 'pen', 'pen2', 'ligMac'].includes(d.g)) tamEkran(); return G[d.g](); } if (d.t) { D.takim = +d.t; } if (d.r) rakip = +d.r; if (d.z) D.zor = +d.z; if (d.s) D.sure = +d.s; if (d.d) { const i = +d.i, k = d.d; if (D.acik[k].includes(i)) D.sec[k] = i; else if (D.para >= DUKKAN[k][i][1]) { D.para -= DUKKAN[k][i][1]; D.acik[k].push(i); D.sec[k] = i; bip(880, .2); } else { b.querySelector('small').textContent = `${DUKKAN[k][i][1] - D.para} altın daha lazım`; return; } topBoya(); } kaydet(); yenile(); };
 
 /* ---------- ÇİZİM ---------- */
 function demo() { kisi = 1; const a = [...TAKIM].sort(() => R() - .5); oyuncuKur(a[0], a[1]); M = { a: a[0], b: a[1], s: [0, 0], t: 0, yari: 1, demo: true, akt: [null, null], sarj: [0, 0], alici: null, ipT: 1e9, o: {} }; santra(0); msgT = .01; }
@@ -326,7 +336,7 @@ function goster(dt) {
   if (mod === 'mac') { $('gu').style.width = M.sarj[0] * 100 + '%'; $('ef').style.width = (M.akt[0]?.en ?? 1) * 100 + '%'; }
 }
 function boy() { ren.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); } addEventListener('resize', boy); boy();
-let son = performance.now(); function dongu(t) { requestAnimationFrame(dongu); let dt = Math.min(.07, (t - son) / 1000 || 0); son = t; if (dur) return ren.render(sc, cam); if (msgT > 0 && (msgT -= dt) <= 0) $('msg').style.opacity = 0; const g = dt; while (dt > .0005) { const a = Math.min(dt, 1 / 60); if (mod === 'mac' || mod === 'menu') { adim(a); if (mod === 'menu' && M.s[0] + M.s[1] > 8) M.s = [0, 0]; } else if (mod === 'pen') penAdim(a); dt -= a; } goster(g); ren.render(sc, cam); }
+let son = performance.now(); const kalite = kaliteAyari(ren, [gun]); function dongu(t) { requestAnimationFrame(dongu); kalite(); let dt = Math.min(.07, (t - son) / 1000 || 0); son = t; if (dur) return ren.render(sc, cam); if (msgT > 0 && (msgT -= dt) <= 0) $('msg').style.opacity = 0; const g = dt; while (dt > .0005) { const a = Math.min(dt, 1 / 60); if (mod === 'mac' || mod === 'menu') { adim(a); if (mod === 'menu' && M.s[0] + M.s[1] > 8) M.s = [0, 0]; } else if (mod === 'pen') penAdim(a); dt -= a; } goster(g); ren.render(sc, cam); }
 const _sayi = sayi; demo(); anaMenu(); requestAnimationFrame(dongu);
 window.__fut = { D, TAKIM, macBas, penBas, adim, penAdim, tus, pl: () => pl, get M() { return M; }, get P() { return P; }, get mod() { return mod; }, top_, nokta, G, menuyeDon,
   sim(dk = 3) { // bilgisayar-bilgisayar maç denemesi

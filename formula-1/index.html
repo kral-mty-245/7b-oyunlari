@@ -56,6 +56,7 @@
   .row2{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
   .go{display:block;width:100%;border:0;margin-top:12px;padding:14px;font:inherit;font-size:20px;font-weight:900;color:#fff;
     background:#e10600;border-radius:12px;cursor:pointer;letter-spacing:1px}
+  #startBtn{position:sticky;bottom:0;z-index:2;box-shadow:0 14px 0 8px rgb(22,22,30)}
   .go:hover{filter:brightness(1.1)}
   .go.alt{background:#2f2f3d;font-size:16px;padding:12px;margin-top:8px}
   .help{font-size:13px;opacity:.7;margin-top:10px;line-height:1.5}
@@ -80,11 +81,12 @@
   @media (max-width:600px),(max-height:500px){
     .big{font-size:18px}.box{padding:4px 7px;min-width:50px}.lbl{font-size:9px}
     #minimap{top:calc(60px + env(safe-area-inset-top))}
-    .tb{width:76px;height:76px;font-size:28px}.tb.gas{width:90px;height:90px}
+    .tb{width:min(76px,19.5vw);height:min(76px,19.5vw);font-size:28px}.tb.gas{width:min(90px,23vw);height:min(90px,23vw)}.tb.brk{font-size:16px}
+    #touch .grp{gap:min(16px,2.6vw)}#touch{padding-left:calc(10px + env(safe-area-inset-left));padding-right:calc(10px + env(safe-area-inset-right))}
     .ib{width:36px;height:36px;font-size:16px}
   }
   @media (max-height:500px){
-    h1{font-size:26px}.opt{margin:5px 0}.go{padding:10px;margin-top:6px}.help{display:none}
+    .logo{display:none}h1{font-size:22px;margin:0}.panel{padding-top:8px}.trk{padding:4px}.sw{width:30px;height:30px}.seg button{padding:6px 12px}.opt{margin:4px 0}.opt .lbl{margin-bottom:3px}.go{padding:10px;margin-top:6px}.help{display:none}
     #lights{top:calc(56px + env(safe-area-inset-top))}.light{width:24px;height:24px}
     #tracks{grid-template-columns:repeat(6,1fr)}.trk{font-size:11px}#trkInfo{display:none}
   }
@@ -162,6 +164,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
+import { kaliteAyari } from '../js/mobil.js';
 
 const $ = id => document.getElementById(id);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -1138,7 +1141,9 @@ toMenu();
 camPos.set(PX[0] + 200, 80, PY[0]);
 $('loading').remove();
 let last = performance.now() / 1000;
+const kalite = kaliteAyari(renderer, [sun]);
 function loop(t) {
+  kalite();
   const now = t / 1000, dt = Math.min(0.05, Math.max(0, now - last)); last = now;
   if (!paused) update(dt);
   render(paused ? 0 : dt);

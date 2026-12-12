@@ -2,11 +2,12 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Kendi Arabanı Tasarla! – 7/B Oyunları</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  html,body{height:100%;overflow:hidden;background:#15202e;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  html,body{height:100%;overflow:hidden;background:#15202e;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  input{user-select:text;-webkit-user-select:text}
   button{font:inherit;color:inherit;border:0;cursor:pointer}
   button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
   #stage{position:fixed;left:0;top:0;bottom:0;right:380px}
@@ -17,7 +18,7 @@
   #sekme{display:flex;gap:6px;padding:12px 12px 8px;overflow-x:auto;flex:none}
   #sekme button{flex:none;padding:9px 13px;border-radius:10px;background:#2a3c52;font-weight:700;font-size:14px}
   #sekme button.on{background:#ffd23f;color:#1d2b3c}
-  #icerik{flex:1;overflow-y:auto;padding:6px 14px 14px}
+  #icerik{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:6px 14px 14px}
   #icerik h3{font-size:14px;margin:14px 0 8px;color:#b9cce2}
   .sec{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
   .sec button{background:#2a3c52;border-radius:12px;padding:11px 6px;font-size:13px;font-weight:650;border:3px solid transparent;line-height:1.25}
@@ -36,7 +37,7 @@
   #git{width:100%;margin-top:8px;background:#ff5a36;border-radius:13px;font-weight:850;font-size:18px;padding:13px}
   #ust{position:fixed;left:12px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:8px;align-items:center;right:392px;flex-wrap:wrap}
   #ust a,#ust button,.mini{background:#1d2b3ce0;color:#fff;text-decoration:none;border-radius:11px;padding:10px 13px;font-weight:700;font-size:14px}
-  #ad{background:#1d2b3ce0;border:2px solid #40566f;color:#fff;border-radius:11px;padding:8px 12px;font:inherit;font-weight:750;width:170px;min-width:0}
+  #ad{background:#1d2b3ce0;border:2px solid #40566f;color:#fff;border-radius:11px;padding:8px 12px;font:inherit;font-size:16px;font-weight:750;width:170px;min-width:0}
   #hud{position:fixed;inset:0;pointer-events:none;display:none}
   body.surus #hud{display:block}
   .kutu{position:absolute;background:#1d2b3cd9;border-radius:12px;padding:8px 14px;font-weight:800;font-variant-numeric:tabular-nums;text-align:center}
@@ -60,18 +61,31 @@
   #karne table{width:100%;border-collapse:collapse;margin:10px 0}#karne td{padding:7px 0;border-bottom:1px solid #32465d}#karne td:last-child{text-align:right;font-weight:800}
   #karne p{line-height:1.5;margin:10px 0 16px}
   #karne button{width:100%;padding:13px;border-radius:12px;background:#2a3c52;font-weight:800;margin-top:8px}#karne button.a{background:#ff5a36}
-  @media (max-width:760px){
+  @media (max-width:760px) and (orientation:portrait){
     #stage{right:0;bottom:56%}body.surus #stage{bottom:0}
     #panel{width:auto;left:0;top:44%}#ust{right:12px}
-    #ad{width:130px;flex:1}#alt{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;padding-top:8px}#git{grid-column:1/3;margin-top:4px;padding:11px}
+    #ust{flex-wrap:nowrap}#ust a{white-space:nowrap}#ust button span{display:none}#ad{width:130px;flex:1}#alt{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;padding-top:8px}#git{grid-column:1/3;margin-top:4px;padding:11px}
     .st{grid-template-columns:62px 1fr;margin:0}
   }
+  @media (orientation:landscape) and (max-height:520px){
+    #panel{width:46%;padding-right:env(safe-area-inset-right)}#stage{right:46%}body.surus #stage{right:0}
+    #ust{right:calc(46% + 8px);left:calc(8px + env(safe-area-inset-left));top:8px;gap:6px}#ust a,#ust button{padding:8px 10px;font-size:13px}#ad{width:110px;flex:1;padding:6px 10px}
+    #sekme{padding:8px 10px 4px;gap:5px}#sekme button{padding:7px 10px;font-size:13px}
+    #icerik{padding:0 12px 8px}#icerik h3{margin:8px 0 6px}label.kay{margin:4px 0}
+    #alt{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;padding:7px 12px calc(8px + env(safe-area-inset-bottom))}.st{grid-template-columns:58px 1fr;margin:0;font-size:11px}#git{grid-column:1/3;margin-top:4px;padding:9px;font-size:16px}
+    .kutu{padding:5px 11px}#sure,#yildiz,#hiz{font-size:18px}#sure{left:calc(12px + env(safe-area-inset-left))}#hiz{right:calc(12px + env(safe-area-inset-right))}#hud .mini{top:62px;right:calc(12px + env(safe-area-inset-right));padding:7px 12px}
+    body.dokun #nitroBar{bottom:16px;width:170px;margin-left:-85px}#tN{bottom:132px;height:62px}
+    #karne{align-items:flex-start}#karne>div{max-width:620px;padding:14px 18px}#karne h2{font-size:20px;display:inline}#kyildiz{display:inline;font-size:24px;margin-left:12px}#karne table{margin:4px 0}#karne tbody{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}#karne tr{display:flex;justify-content:space-between}#karne td{padding:5px 0;flex:1;font-size:14px}#karne p{margin:6px 0 4px}#karne button{width:calc(50% - 5px);padding:10px}#karne button.a{margin-right:6px}
+  }
+  #tL{left:calc(14px + env(safe-area-inset-left))}#tR{left:calc(100px + env(safe-area-inset-left))}#tG,#tN{right:calc(14px + env(safe-area-inset-right))}#tF{right:calc(100px + env(safe-area-inset-right))}
+  #tL,#tR,#tG,#tF{margin-bottom:env(safe-area-inset-bottom)}
+  @media (max-width:375px) and (orientation:portrait){.tb{width:68px}#tR{left:90px}#tF{right:90px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
 <div id="stage"></div>
-<div id="ust"><a href="../" aria-label="Oyunlara dön">← Oyunlar</a><input id="ad" maxlength="14" aria-label="Arabanın adı" placeholder="Arabanın adı"><button id="zar">🎲 Rastgele</button><button id="foto">📸 Fotoğraf</button></div>
+<div id="ust"><a href="../" aria-label="Oyunlara dön">← Oyunlar</a><input id="ad" maxlength="14" aria-label="Arabanın adı" placeholder="Arabanın adı"><button id="zar" aria-label="Rastgele">🎲<span> Rastgele</span></button><button id="foto" aria-label="Fotoğraf">📸<span> Fotoğraf</span></button></div>
 <div id="panel"><div id="sekme"></div><div id="icerik"></div><div id="alt"><div id="stats" style="display:contents"></div><button id="git">Test sürüşüne çık</button></div></div>
 <div id="hud">
   <div class="kutu" id="sure"></div><div class="kutu" id="yildiz"></div><div class="kutu" id="hiz"></div>
@@ -83,6 +97,7 @@
 <div id="karne" role="dialog" aria-label="Test sonucu"><div><h2 id="kad"></h2><div id="kyildiz"></div><table id="ktab"></table><p id="kyorum"></p><button class="a" id="tekrar">Tekrar sür</button><button id="duzenle">Arabayı geliştir</button></div></div>
 <script type="module">
 import * as THREE from 'three';
+import { dokunmatik, kaliteAyari, tamEkran } from '../js/mobil.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const $ = id => document.getElementById(id), R = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -125,14 +140,14 @@ function ozellik() {
 
 /* ---------- SAHNE ---------- */
 const stage = $('stage'), renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(devicePixelRatio, dokunmatik ? 1.5 : 1.75)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; stage.appendChild(renderer.domElement);
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(42, 1, .1, 900);
 const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .55;
-const sun = new THREE.DirectionalLight('#fff2d8', 2.6); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536);
+const sun = new THREE.DirectionalLight('#fff2d8', 2.6); sun.castShadow = true; sun.shadow.mapSize.set(dokunmatik ? 1024 : 1536, dokunmatik ? 1024 : 1536);
 Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, near: 1, far: 140 }); sun.shadow.bias = -.0006; scene.add(sun, sun.target);
 const orb = new OrbitControls(cam, renderer.domElement); Object.assign(orb, { enablePan: false, enableDamping: true, autoRotate: true, autoRotateSpeed: 1.1, minDistance: 5, maxDistance: 15, maxPolarAngle: 1.52 });
-function olc() { const w = stage.clientWidth || 1, h = stage.clientHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h && mod === 'surus' ? 62 : 42; cam.updateProjectionMatrix(); }
+function olc() { const w = stage.clientWidth || 1, h = stage.clientHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = mod === 'surus' ? (w < h ? 62 : 42) : Math.max(42, 2 * Math.atan(.46 / cam.aspect) * 57.3); cam.updateProjectionMatrix(); }
 let mod = 'tasarim'; new ResizeObserver(olc).observe(stage);
 
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .6, ...o });
@@ -309,7 +324,7 @@ function basla() {
   cam.position.set(-18, 6, 0); olc(); if (document.activeElement) document.activeElement.blur();
 }
 function tasarimaDon() { mod = 'tasarim'; bitti = true; document.body.classList.remove('surus'); $('karne').classList.remove('ac'); park.visible = false; garaj.visible = true; orb.enabled = true; scene.background = new THREE.Color('#25384c'); scene.fog = new THREE.Fog('#25384c', 18, 48); scene.environmentIntensity = .55; araba.position.set(0, 0, 0); araba.rotation.set(0, 0, 0); araba.kasa.rotation.set(0, 0, 0); cam.position.set(6.2, 2.9, 6.4); orb.target.set(0, .75, 0); if (mg) mg.gain.value = 0; olc(); }
-$('git').onclick = basla; $('tekrar').onclick = basla; $('duzenle').onclick = tasarimaDon; $('bitir').onclick = () => son();
+$('git').onclick = () => { tamEkran(); basla(); }; $('tekrar').onclick = basla; $('duzenle').onclick = tasarimaDon; $('bitir').onclick = () => son();
 function son() {
   if (bitti) return; bitti = true; for (const k in dok) dok[k] = false; if (mg) mg.gain.value = 0;
   const p = s.yil * 4 + Math.min(12, s.zip * .25) + Math.min(8, s.dev * .4) + O.tarz * 10, y = p > 82 ? 5 : p > 60 ? 4 : p > 38 ? 3 : p > 18 ? 2 : 1, rek = store.get('araba_rekor', 0), puan = Math.round(p * 10); if (puan > rek) store.set('araba_rekor', puan);
@@ -354,8 +369,9 @@ function surus(dt) {
   $('sure').innerHTML = `<small>SÜRE</small>${Math.ceil(s.t)}`; $('yildiz').innerHTML = `<small>YILDIZ</small>${s.yil}/${yildizlar.length}`; $('hiz').innerHTML = `<small>KM/S</small>${Math.round(hiz * 4.4)}`; $('nitroBar').firstChild.style.width = s.nitro * 100 + '%';
 }
 const saat = new THREE.Clock();
+const kalite = kaliteAyari(renderer, [sun]);
 function dongu() {
-  requestAnimationFrame(dongu); let dt = Math.min(.08, saat.getDelta()); const t = performance.now() / 1000;
+  requestAnimationFrame(dongu); kalite(); let dt = Math.min(.08, saat.getDelta()); const t = performance.now() / 1000;
   for (const [o, e, h] of donen) o.rotation[e] += h * dt; for (const m of diskoMat) m.color.setHSL(t * .12 % 1, .8, .5);
   if (msgT > 0 && (msgT -= dt) <= 0) $('msg').style.opacity = 0;
   if (mod === 'surus') { while (dt > 0) { surus(Math.min(dt, 1 / 60)); dt -= 1 / 60; } } else { orb.update(); sun.position.set(7, 12, 6); sun.target.position.set(0, 0, 0); }

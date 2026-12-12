@@ -25,7 +25,7 @@
 
   /* tahta */
   #stage{flex:1;width:100%;display:flex;align-items:center;justify-content:center;perspective:1100px;min-height:0;position:relative}
-  #board{--s:min(88vw,calc(100vh - 330px),520px);width:var(--s);height:var(--s);display:grid;grid-template-columns:repeat(4,1fr);gap:calc(var(--s)*0.025);
+  #board{--s:min(88vw,calc(100vh - 330px),520px);flex:none;width:var(--s);height:var(--s);display:grid;grid-template-columns:repeat(4,1fr);gap:calc(var(--s)*0.025);
     padding:calc(var(--s)*0.035);border-radius:22px;transform:rotateX(24deg);transform-style:preserve-3d;transition:transform .8s;
     background:linear-gradient(145deg,#3b2466,#2a1650);box-shadow:0 40px 60px rgba(0,0,0,.55),inset 0 0 0 2px rgba(243,211,139,.35),inset 0 0 40px rgba(0,0,0,.4)}
   .cell{position:relative;border-radius:12px;background:radial-gradient(circle at 50% 40%,#5a3a8f,#3a2163);cursor:pointer;transform-style:preserve-3d;
@@ -104,14 +104,16 @@
   @media (max-width:420px){ header h1{font-size:17px} .pill{min-width:50px;padding:3px 8px} .pill b{font-size:18px} .ib{width:34px;height:34px;font-size:15px;flex:none} }
   @media (max-height:640px){ :root{--card-w:min(20vw,86px)} #board{--s:min(88vw,calc(100vh - 250px),520px)} header h1{font-size:18px} }
   @media (orientation:landscape) and (max-height:520px){
-    #app{flex-direction:row;flex-wrap:wrap;align-content:center;justify-content:center;gap:8px}
-    header{position:fixed;top:calc(6px + env(safe-area-inset-top));left:10px;right:10px;max-width:none;z-index:2}
-    #stage{flex:none;height:100%}
-    #board{--s:min(calc(100vh - 70px),60vw);transform:rotateX(14deg);margin-top:40px}
-    #handRow{width:auto;flex-direction:column;align-items:center;margin-top:40px}
-    #hand{flex-direction:row}
-    :root{--card-w:min(12vw,80px)}
-    #tip{display:none}
+    :root{--card-w:min(12.5vw,25vh,96px)}
+    #app{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr auto;column-gap:18px;align-items:center;justify-items:center;
+      padding:8px calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left))}
+    header{grid-column:2;grid-row:1}
+    #stage{grid-column:1;grid-row:1/4;width:auto;height:100%;overflow:visible}
+    #board{--s:min(calc(100vh - 30px),50vw);transform:rotateX(10deg)}
+    @supports (height:100dvh){#board{--s:min(calc(100dvh - 30px),50vw)}}
+    #handRow{grid-column:2;grid-row:2;width:auto;padding-top:14px}
+    #next .card{--card-w:min(8vw,16vh,60px)}
+    #tip{grid-column:2;grid-row:3;padding-top:2px}
   }
 </style>
 </head>
