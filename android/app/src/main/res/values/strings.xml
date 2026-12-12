@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">7/B Oyunları</string>
-    <!-- AdMob numaraları. Şu an Google'ın TEST numaraları; kendi numaralarınla değiştir. -->
-    <string name="admob_uygulama" translatable="false">ca-app-pub-3940256099942544~3347511713</string>
-    <string name="admob_odullu" translatable="false">ca-app-pub-3940256099942544/5224354917</string>
+    <!-- AdMob numaraları: 7/B Oyunları uygulaması ve ödüllü reklam birimi -->
+    <string name="admob_uygulama" translatable="false">ca-app-pub-3369384630422604~1502653777</string>
+    <string name="admob_odullu" translatable="false">ca-app-pub-3369384630422604/9461034848</string>
 </resources>
