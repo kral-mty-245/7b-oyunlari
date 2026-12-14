@@ -13,7 +13,7 @@ async function basla() {
   if (ANKET_ACIK) anketCiz(null);
   try {
     const [app, a, f] = await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore-lite.js')]);
-    A = a; F = f; const x = app.initializeApp(ayar); auth = a.getAuth(x); db = f.getFirestore(x);
+    A = a; F = f; turnuvaCiz(); const x = app.initializeApp(ayar); auth = a.getAuth(x); db = f.getFirestore(x);
     if (emu) { a.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); f.connectFirestoreEmulator(db, '127.0.0.1', 8085); }
     a.onAuthStateChanged(auth, degisti);
   } catch (e) { console.error(e); if (ANKET_ACIK) $('anketDurum').textContent = 'Ankete bağlanılamadı. İnternetini kontrol edip sayfayı yenile.'; }
@@ -22,7 +22,7 @@ let kayitSuruyor = false;
 async function degisti(u) {
   if (kayitSuruyor) return;
   ben = u; profil = null; oyum = null; tur();
-  if (!u) { cubuk(); anketCiz(null); skorCiz([]); return kapi(hesapIste() ? 'kayit' : 'ilk'); }
+  if (!u) { cubuk(); anketCiz(null); skorCiz([]); panoCiz(null); turnuvaYukle(); return kapi(hesapIste() ? 'kayit' : 'ilk'); }
   try { const d = await F.getDoc(F.doc(db, 'uyeler', u.uid)); profil = d.exists() ? d.data() : null; } catch (e) { console.error(e); }
   if (!profil) profil = { ad: u.isAnonymous ? 'Misafir' : 'Oyuncu', emoji: '🎮', foto: '' };
   hazir(); if (u.isAnonymous && hesapIste()) kapi('kayit');
@@ -32,7 +32,49 @@ function tur() { if (!ben) yerel.sil('uye_turu'); else yerel.set('uye_turu', ben
 function hesapIste() { const u = new URL(location); if (!u.searchParams.has('hesap')) return false; u.searchParams.delete('hesap'); history.replaceState(null, '', u); return true; }
 window.Sure.hesapAc = () => kapi('kayit');
 window.Sure.degisti = () => { if (profil) cubuk(); };
-function hazir() { tur(); $('kapi').close(); cubuk(); anketYukle(); skorYukle(); }
+function hazir() { tur(); $('kapi').close(); cubuk(); anketYukle(); skorYukle(); turnuvaYukle(); }
+
+/* ---- 20:00-22:00 anket kazananı (turnuva öncesi, sitenin en üstünde) ---- */
+const TURNUVA_BAS = new Date(2026, 11, 14, 22, 0), TURNUVA_BASLA = new Date(2026, 11, 15, 16, 0); // ön kayıt ve turnuva başlangıcı
+const RENKLER = ['#ff4b3e', '#9b7bff', '#ffb02e', '#3ecf7a', '#3b82f6', '#ff6fb5'];
+function panoCiz(say) {
+  const p = $('pano'), s = new Date(), saat = s.getHours() + s.getMinutes() / 60, top = say ? Math.max(...say) : 0;
+  if (!ANKET_ACIK || s >= TURNUVA_BASLA || saat < 20 || saat >= 22 || !top) { p.hidden = true; return; }
+  const i = say.indexOf(top), [, ad, , renk] = SECENEK[i];
+  p.style.setProperty('--r', renk); p.replaceChildren(Object.assign(document.createElement('h3'), { textContent: '🏆 Anket kazananı: ' + ad }), Object.assign(document.createElement('p'), { textContent: top + ' oy · 22:00’e kadar burada kalır' })); p.hidden = false;
+}
+
+/* ---- turnuva ön kaydı (22:00'de açılır, Salı 16:00'da kapanır) ---- */
+let turnuvaKayit = null;
+async function turnuvaYukle() {
+  if (!ben) { turnuvaKayit = null; return turnuvaCiz(); }
+  try { const d = await F.getDoc(F.doc(db, 'turnuva', ben.uid)); turnuvaKayit = d.exists() ? d.data() : null; } catch (e) { console.error(e); }
+  turnuvaCiz();
+}
+const turnuvaFaz = () => { const s = new Date(); return s < TURNUVA_BAS ? 'bekle' : s < TURNUVA_BASLA ? 'acik' : 'bitti'; };
+let turnuvaSonFaz = null;
+function turnuvaCiz() {
+  const s = new Date(), k = $('turnuvaKayit'); $('turnuva').hidden = false; k.replaceChildren(); turnuvaSonFaz = turnuvaFaz();
+  const p = t => Object.assign(document.createElement('p'), { textContent: t });
+  if (s < TURNUVA_BAS) return k.append(p('Ön kayıt bu gece 22:00’de açılacak.'));
+  if (s >= TURNUVA_BASLA) return k.append(p('Ön kayıt kapandı, turnuva başladı.'));
+  if (!ben) { k.append(p('Ön kayıt için önce giriş yap.')); const b = document.createElement('button'); b.className = 'dugme'; b.textContent = 'Giriş yap'; b.onclick = () => kapi('ilk'); return k.append(b); }
+  const f = document.createElement('form');
+  f.innerHTML = `<fieldset><legend>Cinsiyet</legend><label><input type="radio" name="cins" value="kiz" required> Kız</label><label><input type="radio" name="cins" value="erkek"> Erkek</label></fieldset>
+    <label>Takma ad<input name="ad" required minlength="2" maxlength="16" autocomplete="off"></label>
+    <fieldset><legend>Karakter simgesi</legend><div class="emo">${EMOJI.map(e => `<label><input type="radio" name="emoji" value="${e}" required><span>${e}</span></label>`).join('')}</div></fieldset>
+    <fieldset class="renk"><legend>Renk</legend>${RENKLER.map(c => `<label><input type="radio" name="renk" value="${c}" required><span style="background:${c}"></span></label>`).join('')}</fieldset>
+    <p class="hata" id="tHata" role="alert"></p><button class="dugme">${turnuvaKayit ? 'Kaydı güncelle' : 'Ön kaydı gönder'}</button>`;
+  if (turnuvaKayit) for (const [n, v] of Object.entries({ cins: turnuvaKayit.cinsiyet, ad: turnuvaKayit.ad, emoji: turnuvaKayit.emoji, renk: turnuvaKayit.renk })) if (f.elements[n]) f.elements[n].value = v;
+  if (turnuvaKayit) f.insertAdjacentHTML('afterbegin', '<p>Kaydın alındı. Bilgilerini aşağıdan değiştirebilirsin.</p>');
+  f.onsubmit = async e => {
+    e.preventDefault(); const d = new FormData(f), ad = d.get('ad').trim(), hata = f.querySelector('#tHata'); hata.textContent = '';
+    if (ad.length < 2) return hata.textContent = 'Takma ad en az 2 karakter olsun.';
+    try { await F.setDoc(F.doc(db, 'turnuva', ben.uid), { cinsiyet: d.get('cins'), ad, emoji: d.get('emoji'), renk: d.get('renk') }); await turnuvaYukle(); }
+    catch (x) { console.error(x); hata.textContent = 'Kaydedilemedi, tekrar dene.'; }
+  };
+  k.append(f);
+}
 
 /* ---- üst çubuk ---- */
 function resim(p, b) { const e = document.createElement('span'); e.className = 'pp'; e.style.cssText = `width:${b}px;height:${b}px;font-size:${b * .56}px`; if (p.foto?.startsWith('data:image/')) { const i = new Image(); i.src = p.foto; i.alt = ''; e.append(i); } else e.textContent = p.emoji; return e; }
@@ -98,7 +140,7 @@ function anketCiz(say) {
 }
 async function anketYukle() {
   if (!ANKET_ACIK || !ben) return; const k = F.collection(db, 'oylar');
-  try { const [m, ...s] = await Promise.all([F.getDoc(F.doc(db, 'oylar', ben.uid)), ...SECENEK.map(x => F.getCount(F.query(k, F.where('oy', '==', x[0]))))]); oyum = m.exists() ? m.data().oy : null; anketCiz(s.map(x => x.data().count)); } catch (e) { console.error(e); $('anketDurum').textContent = 'Oylar yüklenemedi. Sayfayı yenile.'; }
+  try { const [m, ...s] = await Promise.all([F.getDoc(F.doc(db, 'oylar', ben.uid)), ...SECENEK.map(x => F.getCount(F.query(k, F.where('oy', '==', x[0]))))]); oyum = m.exists() ? m.data().oy : null; const say = s.map(x => x.data().count); anketCiz(say); panoCiz(say); } catch (e) { console.error(e); $('anketDurum').textContent = 'Oylar yüklenemedi. Sayfayı yenile.'; }
 }
 function oyVer(id) { if (!ben) return kapi('ilk'); if (id !== oyum) window.Sure.oyReklami(() => oyKaydet(id)); }
 async function oyKaydet(id) { $('anketDurum').textContent = 'Kaydediliyor...'; try { await F.setDoc(F.doc(db, 'oylar', ben.uid), { oy: id }); await anketYukle(); } catch (e) { console.error(e); $('anketDurum').textContent = 'Oyun kaydedilemedi, tekrar dene.'; } }
@@ -137,5 +179,5 @@ async function skorYukle() {
     try { const q = await F.getDocs(F.query(F.collection(db, ...skorYol(o)), F.orderBy('puan', 'desc'), F.limit(5))); return { o, satir: q.docs.map(d => ({ id: d.id, ...d.data() })) }; } catch (e) { console.error(e); return { o }; }
   })); skorda = false; if (ben?.uid === kim) skorCiz(l); else if (ben) skorYukle();
 }
-setInterval(() => { if (ben && !document.hidden) anketYukle(); }, 60000);
+setInterval(() => { if (document.hidden) return; if (ben) anketYukle(); if (turnuvaFaz() !== turnuvaSonFaz) turnuvaCiz(); }, 60000);
 addEventListener('pageshow', e => { if (e.persisted && ben) hazir(); });

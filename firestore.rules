@@ -28,6 +28,16 @@ service cloud.firestore {
         && request.resource.data.puan is int && request.resource.data.puan >= 0 && request.resource.data.puan <= 1000000;
       allow delete: if benim(uid);
     }
+    // Kızlar VS Erkekler turnuvası ön kaydı (cinsiyet, takma ad, karakter).
+    match /turnuva/{uid} {
+      allow read: if request.auth != null;
+      allow create, update: if benim(uid)
+        && request.resource.data.keys().hasOnly(['cinsiyet', 'ad', 'emoji', 'renk'])
+        && request.resource.data.cinsiyet in ['kiz', 'erkek']
+        && adOk(request.resource.data)
+        && request.resource.data.renk is string && request.resource.data.renk.size() <= 9;
+      allow delete: if benim(uid);
+    }
     // Futbol skor yarışı.
     match /skorlar/{uid} {
       allow read: if request.auth != null;
