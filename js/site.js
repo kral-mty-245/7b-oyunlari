@@ -35,7 +35,7 @@ window.Sure.degisti = () => { if (profil) cubuk(); };
 function hazir() { tur(); $('kapi').close(); cubuk(); anketYukle(); skorYukle(); turnuvaYukle(); }
 
 /* ---- 20:00-22:00 anket kazananı (turnuva öncesi, sitenin en üstünde) ---- */
-const TURNUVA_BAS = new Date(2026, 11, 14, 22, 0), TURNUVA_BASLA = new Date(2026, 11, 15, 16, 0); // ön kayıt ve turnuva başlangıcı
+const TURNUVA_BAS = new Date(2000, 0, 1), TURNUVA_BASLA = new Date(2026, 11, 15, 16, 0); // ön kayıt ve turnuva başlangıcı
 const RENKLER = ['#ff4b3e', '#9b7bff', '#ffb02e', '#3ecf7a', '#3b82f6', '#ff6fb5'];
 function panoCiz(say) {
   const p = $('pano'), s = new Date(), saat = s.getHours() + s.getMinutes() / 60, top = say ? Math.max(...say) : 0;
@@ -137,7 +137,7 @@ $('kapi').addEventListener('cancel', e => { if (e.target.dataset.zorunlu) e.prev
 
 /* ---- anket ---- */
 function anketCiz(say) {
-  if (!ANKET_ACIK) return; $('anket').hidden = false; const top = say ? say.reduce((a, b) => a + b, 0) : 0;
+  if (!ANKET_ACIK) return; const top = say ? say.reduce((a, b) => a + b, 0) : 0;
   $('anketListe').replaceChildren(...SECENEK.map(([id, ad, kim, renk], i) => {
     const b = document.createElement('button'), y = top ? Math.round(say[i] / top * 100) : 0; b.className = 'oy' + (oyum === id ? ' benim' : ''); b.style.setProperty('--r', renk); b.style.setProperty('--y', y + '%'); b.setAttribute('aria-pressed', oyum === id);
     const s = document.createElement('span'); s.textContent = `${i + 1}. ${ad} - ${kim}`; const n = document.createElement('b'); n.textContent = say ? `${say[i]} oy, %${y}` : ''; b.append(s, n); b.onclick = () => oyVer(id); return b;
