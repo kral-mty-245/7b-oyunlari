@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Karakter stüdyosu - 7/B</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;min-height:100vh;
+    background:radial-gradient(circle at 20% 0%,#3b1d6e 0%,transparent 50%),radial-gradient(circle at 90% 100%,#0d4d6b 0%,transparent 50%),#12101c}
+  header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 20px;max-width:1200px;margin:0 auto}
+  header h1{font-size:22px;font-weight:900}
+  header a{color:#fff;text-decoration:none;background:#1d1a2b;border:2px solid #2c2840;border-radius:12px;padding:10px 16px;font-weight:700}
+  .duzen{display:grid;grid-template-columns:1fr 360px;gap:16px;padding:0 20px 30px;max-width:1200px;margin:0 auto}
+  #sahne{width:100%;height:min(72vh,640px);border-radius:20px;background:#0d0b16;border:2px solid #2c2840;overflow:hidden;touch-action:none}
+  #sahne canvas{display:block;width:100%;height:100%}
+  .not{opacity:.7;font-size:14px;margin-top:8px}
+  .panel{background:#1d1a2b;border:2px solid #2c2840;border-radius:18px;padding:14px;max-height:72vh;overflow:auto}
+  .panel h3{font-size:15px;margin:14px 0 6px;color:#ffd400}
+  .grup{display:flex;flex-wrap:wrap;gap:6px}
+  .grup button{background:#2b2640;color:#fff;border:2px solid #3a3456;border-radius:10px;padding:8px 10px;font-weight:700;cursor:pointer;font-size:14px}
+  .grup button.sec{border-color:#ffd400;background:#3a3150}
+  .renkler{display:flex;flex-wrap:wrap;gap:8px}
+  .renkler button{width:34px;height:34px;border-radius:50%;border:3px solid #2c2840;cursor:pointer}
+  .renkler button.sec{border-color:#fff;box-shadow:0 0 0 2px #ffd400}
+  input[type=range]{width:100%;margin-top:6px}
+  .kaydet{display:block;width:100%;margin-top:14px;background:#ffd400;color:#12101c;font-weight:900;font-size:17px;border:0;border-radius:13px;padding:14px;cursor:pointer}
+  .kaydet.ikinci{background:#37314f;color:#fff}
+  #durum{min-height:1.4em;margin-top:8px;font-weight:700}
+  @media(max-width:860px){.duzen{grid-template-columns:1fr}#sahne{height:55vh}.panel{max-height:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header><h1>🎨 Karakter stüdyosu</h1><a href="../">← Ana sayfaya dön</a></header>
+<div class="duzen">
+  <div>
+    <div id="sahne"></div>
+    <p class="not">Döndürmek için sürükle, yakınlaştırmak için kaydır.</p>
+  </div>
+  <div class="panel" id="panel"></div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const RENK_TEN = ['#f6d5b8', '#e8b48a', '#c68a5c', '#8d5a3b', '#5a3a24'];
+const RENK_SAC = ['#1b1410', '#5a3a1e', '#7a3b1e', '#c9a24a', '#e8e2d8', '#3b82f6', '#ff6fb5'];
+const RENK_GOZ = ['#3b6fb6', '#4a8b3f', '#6b4a2a', '#2f2f2f', '#8a5cf6'];
+const RENK_KIYAFET = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#8b5cf6', '#ff6fb5', '#f5f5f5', '#2c2c3a', '#111111'];
+
+const TEMEL = { boy: 1, kilo: 1, ten: '#e8b48a', sac: 'kisa', sacRenk: '#1b1410', goz: '#3b6fb6', gozluk: 'yok', sapka: 'yok', sapkaRenk: '#ef4444', ust: '#3b82f6', alt: '#2c2c3a', ayakkabi: '#f5f5f5' };
+const KIZ = { ...TEMEL, sac: 'uzun', sacRenk: '#7a3b1e', ust: '#ff6fb5', alt: '#3a2a4a' };
+const BOLUMLER = [
+  ['Vücut', [
+    { k: 'boy', ad: 'Boy', aralik: [.85, 1.15, .01] },
+    { k: 'kilo', ad: 'Kilo', aralik: [.8, 1.3, .01] }]],
+  ['Ten ve saç', [
+    { k: 'ten', ad: 'Ten rengi', renk: RENK_TEN },
+    { k: 'sac', ad: 'Saç şekli', sec: [['kisa', 'Kısa'], ['uzun', 'Uzun'], ['topuz', 'Topuz'], ['kakul', 'Kakül'], ['dikenli', 'Dikenli'], ['kel', 'Kel']] },
+    { k: 'sacRenk', ad: 'Saç rengi', renk: RENK_SAC },
+    { k: 'goz', ad: 'Göz rengi', renk: RENK_GOZ }]],
+  ['Aksesuar', [
+    { k: 'gozluk', ad: 'Gözlük', sec: [['yok', 'Yok'], ['yuvarlak', 'Yuvarlak'], ['kare', 'Kare'], ['gunes', 'Güneş']] },
+    { k: 'sapka', ad: 'Şapka', sec: [['yok', 'Yok'], ['kasket', 'Kasket'], ['bere', 'Bere']] },
+    { k: 'sapkaRenk', ad: 'Şapka rengi', renk: RENK_KIYAFET }]],
+  ['Kıyafet', [
+    { k: 'ust', ad: 'Üst rengi', renk: RENK_KIYAFET },
+    { k: 'alt', ad: 'Alt rengi', renk: RENK_KIYAFET },
+    { k: 'ayakkabi', ad: 'Ayakkabı rengi', renk: RENK_KIYAFET }]],
+];
+
+let p = { ...TEMEL, ...(JSON.parse(localStorage.getItem('karakter_taslak') || 'null') || {}) };
+const panel = document.getElementById('panel'), kap = document.getElementById('sahne');
+
+/* ---- sahne ---- */
+const sahne = new THREE.Scene(); sahne.background = new THREE.Color(0x0d0b16);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+kap.append(renderer.domElement);
+sahne.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
+const kamera = new THREE.PerspectiveCamera(35, 1, .1, 100); kamera.position.set(0, 1.9, 6.2);
+const kontrol = new OrbitControls(kamera, renderer.domElement);
+kontrol.target.set(0, 1.2, 0); kontrol.enableDamping = true; kontrol.enablePan = false; kontrol.minDistance = 3; kontrol.maxDistance = 9;
+const isik = new THREE.DirectionalLight(0xffffff, 1.4); isik.position.set(3, 5, 4); sahne.add(isik);
+const zemin = new THREE.Mesh(new THREE.CircleGeometry(2.4, 64), new THREE.MeshStandardMaterial({ color: 0x1d1a2b, roughness: .9 }));
+zemin.rotation.x = -Math.PI / 2; sahne.add(zemin);
+function boyut() { const w = kap.clientWidth, h = kap.clientHeight; renderer.setSize(w, h, false); kamera.aspect = w / h; kamera.updateProjectionMatrix(); }
+addEventListener('resize', boyut); boyut();
+
+/* ---- karakter modeli (ilkel şekillerden) ---- */
+let karakter = null;
+const malzeme = (c, r = .6) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+function kur() {
+  if (karakter) { sahne.remove(karakter); karakter.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); }
+  const g = new THREE.Group(); karakter = g; sahne.add(g);
+  const b = p.boy, k = p.kilo;
+  const deri = malzeme(p.ten, .7), ust = malzeme(p.ust), alt = malzeme(p.alt), ayk = malzeme(p.ayakkabi, .4), sac = malzeme(p.sacRenk, .5), goz = malzeme(p.goz, .3), beyaz = malzeme(0xffffff, .3), siyah = malzeme(0x111111, .3), kirmizi = malzeme(0xb3554a, .5);
+  const ekle = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.scale.set(sx, sy, sz); g.add(o); return o; };
+  const bacak = 1.0 * b, govdeH = 1.0 * b, govdeY = bacak + govdeH / 2, kafaY = govdeY + govdeH / 2 + .32, kafa = .42;
+  // bacaklar ve ayakkabılar
+  for (const s of [-1, 1]) {
+    ekle(new THREE.CylinderGeometry(.13 * k, .11 * k, bacak, 24), alt, s * .2, bacak / 2, 0);
+    ekle(new THREE.BoxGeometry(.26, .12, .38), ayk, s * .2, .06, .06);
+  }
+  // gövde
+  ekle(new THREE.BoxGeometry(.78 * k, govdeH, .4 * k), ust, 0, govdeY, 0);
+  // kollar ve eller
+  for (const s of [-1, 1]) {
+    const x = s * (.5 * k + .04);
+    ekle(new THREE.CylinderGeometry(.095 * k, .085 * k, .9 * b, 20), ust, x, govdeY - .05, 0, 0, 0, s * .04);
+    ekle(new THREE.SphereGeometry(.1 * k, 16, 12), deri, x + s * .03, govdeY - .5 * b - .1, 0);
+  }
+  // boyun ve kafa
+  ekle(new THREE.CylinderGeometry(.14, .15, .2, 20), deri, 0, govdeY + govdeH / 2 + .08, 0);
+  ekle(new THREE.SphereGeometry(kafa, 40, 30), deri, 0, kafaY, 0, 0, 0, 0, 1.08, .98);
+  // yüz: gözler, ağız
+  for (const s of [-1, 1]) {
+    ekle(new THREE.SphereGeometry(.085, 20, 14), beyaz, s * .15, kafaY + .03, .37, 0, 0, 0, 1, 1.1, .6);
+    ekle(new THREE.SphereGeometry(.05, 16, 12), goz, s * .15, kafaY + .03, .4);
+    ekle(new THREE.SphereGeometry(.025, 12, 10), siyah, s * .15, kafaY + .03, .44);
+  }
+  ekle(new THREE.BoxGeometry(.16, .025, .03), kirmizi, 0, kafaY - .15, .4);
+  // saç
+  const kafaUst = new THREE.SphereGeometry(kafa * 1.04, 40, 24, 0, Math.PI * 2, 0, Math.PI * .45);
+  if (p.sac === 'kisa' || p.sac === 'uzun' || p.sac === 'topuz' || p.sac === 'kakul') ekle(kafaUst, sac, 0, kafaY + .02, -.01, 0, 0, 0, 1, 1.08, .98);
+  if (p.sac === 'uzun') ekle(new THREE.BoxGeometry(.84, .9, .22), sac, 0, kafaY - .32, -.26);
+  if (p.sac === 'topuz') ekle(new THREE.SphereGeometry(.17, 24, 16), sac, 0, kafaY + .42, -.12);
+  if (p.sac === 'kakul') ekle(new THREE.BoxGeometry(.8, .14, .1), sac, 0, kafaY + .3, .33, -.35);
+  if (p.sac === 'dikenli') for (let i = 0; i < 9; i++) {
+    const a = (i / 8 - .5) * Math.PI * .9;
+    ekle(new THREE.ConeGeometry(.07, .3, 8), sac, Math.sin(a) * .3, kafaY + .38 + Math.cos(a) * .08, -.05 + Math.cos(a) * -.1, 0, 0, -a * .7);
+  }
+  // gözlük
+  if (p.gozluk === 'yuvarlak') for (const s of [-1, 1]) ekle(new THREE.TorusGeometry(.1, .018, 12, 32), siyah, s * .15, kafaY + .03, .43);
+  if (p.gozluk === 'kare') for (const s of [-1, 1]) { const x = s * .15, y = kafaY + .03, z = .43, w = .22, h = .15, t = .02; ekle(new THREE.BoxGeometry(w, t, t), siyah, x, y + h / 2, z); ekle(new THREE.BoxGeometry(w, t, t), siyah, x, y - h / 2, z); ekle(new THREE.BoxGeometry(t, h, t), siyah, x - w / 2, y, z); ekle(new THREE.BoxGeometry(t, h, t), siyah, x + w / 2, y, z); }
+  if (p.gozluk === 'gunes') for (const s of [-1, 1]) ekle(new THREE.BoxGeometry(.2, .13, .04), siyah, s * .15, kafaY + .03, .44);
+  if (p.gozluk !== 'yok') ekle(new THREE.BoxGeometry(.1, .02, .02), siyah, 0, kafaY + .05, .43);
+  // şapka
+  const sapkaM = malzeme(p.sapkaRenk, .5);
+  if (p.sapka === 'kasket') { ekle(new THREE.SphereGeometry(.45, 40, 20, 0, Math.PI * 2, 0, Math.PI * .5), sapkaM, 0, kafaY + .1, 0); ekle(new THREE.BoxGeometry(.5, .04, .34), sapkaM, 0, kafaY + .16, .4, .15); }
+  if (p.sapka === 'bere') { ekle(new THREE.SphereGeometry(.46, 40, 20, 0, Math.PI * 2, 0, Math.PI * .55), sapkaM, 0, kafaY + .08, 0); ekle(new THREE.SphereGeometry(.07, 16, 12), beyaz, 0, kafaY + .55, 0); }
+  // hafif nefes alma
+  g.userData.govdeY = govdeY;
+}
+
+/* ---- kontroller ---- */
+function ciz() {
+  panel.replaceChildren();
+  // cinsiyet: varsayılan görünümü seçer
+  const cins = document.createElement('div'); cins.innerHTML = '<h3>Başlangıç</h3>';
+  const cg = document.createElement('div'); cg.className = 'grup';
+  for (const [ad, v] of [['Kız', KIZ], ['Erkek', TEMEL]]) { const b = document.createElement('button'); b.textContent = ad + ' görünümü'; b.onclick = () => { p = { ...v }; kur(); ciz(); }; cg.append(b); }
+  cins.append(cg); panel.append(cins);
+  for (const [baslik, liste] of BOLUMLER) {
+    const h = document.createElement('h3'); h.textContent = baslik; panel.append(h);
+    for (const o of liste) {
+      const satir = document.createElement('div'); satir.innerHTML = `<div style="font-weight:700;margin-top:8px">${o.ad}</div>`;
+      if (o.aralik) {
+        const [mn, mx, st] = o.aralik, r = document.createElement('input'); r.type = 'range'; r.min = mn; r.max = mx; r.step = st; r.value = p[o.k];
+        r.oninput = () => { p[o.k] = +r.value; kur(); }; satir.append(r);
+      } else if (o.renk) {
+        const w = document.createElement('div'); w.className = 'renkler';
+        for (const c of o.renk) { const b = document.createElement('button'); b.style.background = c; b.setAttribute('aria-label', c); if (p[o.k] === c) b.classList.add('sec'); b.onclick = () => { p[o.k] = c; kur(); ciz(); }; w.append(b); }
+        satir.append(w);
+      } else {
+        const w = document.createElement('div'); w.className = 'grup';
+        for (const [v, ad] of o.sec) { const b = document.createElement('button'); b.textContent = ad; if (p[o.k] === v) b.classList.add('sec'); b.onclick = () => { p[o.k] = v; kur(); ciz(); }; w.append(b); }
+        satir.append(w);
+      }
+      panel.append(satir);
+    }
+  }
+  const kay = document.createElement('button'); kay.className = 'kaydet'; kay.textContent = 'Kaydet ve ana sayfaya dön'; kay.onclick = kaydet; panel.append(kay);
+  const d = document.createElement('p'); d.id = 'durum'; panel.append(d);
+}
+
+/* ---- kaydet: ayarlar ve küçük bir önizleme tarayıcıda saklanır, ön kayıt formu okur ---- */
+function kaydet() {
+  renderer.render(sahne, kamera);
+  const w = renderer.domElement.width, h = renderer.domElement.height, s = Math.min(w, h);
+  const c = document.createElement('canvas'); c.width = c.height = 200; c.getContext('2d').drawImage(renderer.domElement, (w - s) / 2, (h - s) / 2, s, s, 0, 0, 200, 200);
+  try {
+    localStorage.setItem('karakter_taslak', JSON.stringify(p));
+    localStorage.setItem('karakter_resim', c.toDataURL('image/jpeg', .8));
+    document.getElementById('durum').textContent = 'Karakter kaydedildi.';
+    setTimeout(() => location.href = '../', 400);
+  } catch (e) { document.getElementById('durum').textContent = 'Kaydedilemedi, tarayıcı depolaması dolu olabilir.'; }
+}
+
+kur(); ciz();
+const saat = new THREE.Clock();
+(function dongu() {
+  requestAnimationFrame(dongu);
+  if (karakter) karakter.position.y = Math.sin(saat.getElapsedTime() * 2) * .012;
+  kontrol.update(); renderer.render(sahne, kamera);
+})();
+</script>
+</body>
+</html>

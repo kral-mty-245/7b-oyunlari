@@ -40,8 +40,8 @@ const RENKLER = ['#ff4b3e', '#9b7bff', '#ffb02e', '#3ecf7a', '#3b82f6', '#ff6fb5
 function panoCiz(say) {
   const p = $('pano'), s = new Date(), saat = s.getHours() + s.getMinutes() / 60, top = say ? Math.max(...say) : 0;
   if (!ANKET_ACIK || s >= TURNUVA_BASLA || saat < 20 || saat >= 22 || !top) { p.hidden = true; return; }
-  const i = say.indexOf(top), [, ad, , renk] = SECENEK[i];
-  p.style.setProperty('--r', renk); p.replaceChildren(Object.assign(document.createElement('h3'), { textContent: '🏆 Anket kazananı: ' + ad }), Object.assign(document.createElement('p'), { textContent: top + ' oy · 22:00’e kadar burada kalır' })); p.hidden = false;
+  const i = say.indexOf(top), [, oyun, kim, renk] = SECENEK[i];
+  p.style.setProperty('--r', renk); p.replaceChildren(Object.assign(document.createElement('h3'), { textContent: '🏆 Anket kazananı: ' + kim }), Object.assign(document.createElement('p'), { textContent: oyun + ' · ' + top + ' oy · 22:00’e kadar burada kalır' })); p.hidden = false;
 }
 
 /* ---- turnuva ön kaydı (22:00'de açılır, Salı 16:00'da kapanır) ---- */
@@ -62,15 +62,21 @@ function turnuvaCiz() {
   const f = document.createElement('form');
   f.innerHTML = `<fieldset><legend>Cinsiyet</legend><label><input type="radio" name="cins" value="kiz" required> Kız</label><label><input type="radio" name="cins" value="erkek"> Erkek</label></fieldset>
     <label>Takma ad<input name="ad" required minlength="2" maxlength="16" autocomplete="off"></label>
-    <fieldset><legend>Karakter simgesi</legend><div class="emo">${EMOJI.map(e => `<label><input type="radio" name="emoji" value="${e}" required><span>${e}</span></label>`).join('')}</div></fieldset>
-    <fieldset class="renk"><legend>Renk</legend>${RENKLER.map(c => `<label><input type="radio" name="renk" value="${c}" required><span style="background:${c}"></span></label>`).join('')}</fieldset>
+    <fieldset><legend>Karakter</legend>
+      <div class="tKarakter"><img id="tKarResim" alt="" hidden><span id="tKarYok">Henüz karakter yok.</span></div>
+      <a class="dugme ikinci" href="karakter/" style="margin-top:0">🎨 3D stüdyoda karakterini yap</a>
+    </fieldset>
     <p class="hata" id="tHata" role="alert"></p><button class="dugme">${turnuvaKayit ? 'Kaydı güncelle' : 'Ön kaydı gönder'}</button>`;
-  if (turnuvaKayit) for (const [n, v] of Object.entries({ cins: turnuvaKayit.cinsiyet, ad: turnuvaKayit.ad, emoji: turnuvaKayit.emoji, renk: turnuvaKayit.renk })) if (f.elements[n]) f.elements[n].value = v;
+  if (turnuvaKayit) { if (f.elements.cins) for (const r of f.elements.cins) r.checked = r.value === turnuvaKayit.cinsiyet; f.elements.ad.value = turnuvaKayit.ad; }
   if (turnuvaKayit) f.insertAdjacentHTML('afterbegin', '<p>Kaydın alındı. Bilgilerini aşağıdan değiştirebilirsin.</p>');
+  const resim = localStorage.getItem('karakter_resim') || turnuvaKayit?.resim;
+  if (resim) { f.querySelector('#tKarResim').src = resim; f.querySelector('#tKarResim').hidden = false; f.querySelector('#tKarYok').hidden = true; }
   f.onsubmit = async e => {
     e.preventDefault(); const d = new FormData(f), ad = d.get('ad').trim(), hata = f.querySelector('#tHata'); hata.textContent = '';
     if (ad.length < 2) return hata.textContent = 'Takma ad en az 2 karakter olsun.';
-    try { await F.setDoc(F.doc(db, 'turnuva', ben.uid), { cinsiyet: d.get('cins'), ad, emoji: d.get('emoji'), renk: d.get('renk') }); await turnuvaYukle(); }
+    let karakter, kr; try { karakter = JSON.parse(localStorage.getItem('karakter_taslak') || 'null'); kr = localStorage.getItem('karakter_resim'); } catch {}
+    if (!karakter || !kr) return hata.textContent = 'Önce karakterini 3D stüdyoda oluştur.';
+    try { await F.setDoc(F.doc(db, 'turnuva', ben.uid), { cinsiyet: d.get('cins'), ad, karakter, resim: kr }); await turnuvaYukle(); }
     catch (x) { console.error(x); hata.textContent = 'Kaydedilemedi, tekrar dene.'; }
   };
   k.append(f);
